@@ -1,0 +1,176 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
+@source '../**/*.blade.php';
+@source '../**/*.js';
+
+:root {
+    /* Raw brand palette (DESIGN.md v1.1 §4.2) */
+    --color-obsidian: #171717;
+    --color-warm-ivory: #f2efe8;
+    --color-surface: #eae5dc;
+    --color-muted-sand: #c6bbaa;
+    --color-stone-grey: #8b877e;
+    --color-muted-bronze: #a18c72;
+
+    /* Light surface semantic tokens */
+    --color-background: var(--color-warm-ivory);
+    --color-foreground: var(--color-obsidian);
+    --color-text-primary: var(--color-obsidian);
+    --color-text-secondary: #66625b;
+    --color-accent: var(--color-muted-bronze);
+    --color-accent-text: #735e46;
+    --color-border-subtle: var(--color-muted-sand);
+    --color-border-interactive: #857a69;
+
+    /* Light surface status & focus */
+    --color-error: #a63228;
+    --color-success: #2d5e40;
+    --color-warning: #7a5210;
+    --color-focus-ring: var(--color-obsidian);
+
+    /* Inverse / Obsidian dark semantic tokens */
+    --color-surface-inverse: var(--color-obsidian);
+    --color-text-inverse: var(--color-warm-ivory);
+    --color-text-inverse-secondary: #b5b0a6;
+    --color-accent-inverse: var(--color-muted-bronze);
+    --color-border-inverse-subtle: #33312e;
+    --color-border-inverse-interactive: var(--color-stone-grey);
+    --color-error-inverse: #f28b82;
+    --color-success-inverse: #7cc494;
+    --color-warning-inverse: #e6b86a;
+    --color-focus-ring-inverse: var(--color-warm-ivory);
+
+    /* Typography (DESIGN.md v1.1 §5.5) */
+    --font-primary: 'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --font-editorial: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --font-functional: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+
+    /* Shape (DESIGN.md v1.1 §7.1) */
+    --radius-none: 0px;
+    --radius-sm: 2px;
+    --radius-md: 4px;
+    --radius-lg: 8px;
+
+    /* Motion (DESIGN.md v1.1 §12.2) */
+    --motion-fast: 150ms;
+    --motion-normal: 250ms;
+    --motion-slow: 350ms;
+    --motion-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+@theme {
+    --font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+}
+
+@layer base {
+    html {
+        font-family: var(--font-functional);
+        -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+        background-color: var(--color-warm-ivory);
+        color: var(--color-obsidian);
+    }
+
+    .dark body {
+        background-color: var(--color-obsidian);
+        color: var(--color-warm-ivory);
+    }
+
+    h1, h2, h3, .font-heading {
+        font-family: var(--font-primary);
+    }
+
+    .font-editorial {
+        font-family: var(--font-editorial);
+    }
+
+    /* WCAG 2.2 SC 2.4.11: Focus Not Obscured with sticky header */
+    [id] {
+        scroll-margin-top: 80px;
+    }
+
+    /* Interactive affordance: pointer on enabled controls */
+    a[href],
+    button:not(:disabled),
+    select:not(:disabled),
+    summary,
+    label[for],
+    input[type='checkbox']:not(:disabled),
+    input[type='radio']:not(:disabled),
+    [role='button']:not([aria-disabled='true']) {
+        cursor: pointer;
+    }
+
+    button:disabled,
+    select:disabled,
+    input:disabled,
+    [aria-disabled='true'] {
+        cursor: not-allowed;
+    }
+
+    /* High-contrast visible focus rings matching DESIGN.md §11.2 */
+    :focus-visible {
+        outline: 2px solid var(--color-focus-ring);
+        outline-offset: 2px;
+    }
+
+    .dark :focus-visible {
+        outline-color: var(--color-focus-ring-inverse);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+.tabular-nums {
+    font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+.heatmap-empty {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(198, 187, 170, 0.35),
+        rgba(198, 187, 170, 0.35) 2px,
+        transparent 2px,
+        transparent 5px
+    );
+    border: 1px solid rgba(198, 187, 170, 0.55);
+}
+
+.dark .heatmap-empty {
+    background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(139, 135, 126, 0.16),
+        rgba(139, 135, 126, 0.16) 2px,
+        transparent 2px,
+        transparent 5px
+    );
+    border: 1px solid rgba(51, 49, 46, 0.9);
+}
+
+[x-cloak] {
+    display: none !important;
+}
