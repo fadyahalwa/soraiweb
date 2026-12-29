@@ -6,6 +6,7 @@ use App\Models\Bill;
 use App\Models\Budget;
 use App\Models\Client;
 use App\Models\CompanyAsset;
+use App\Models\CompanyProfile;
 use App\Models\CompanyReserveAllocation;
 use App\Models\Founder;
 use App\Models\FounderCapital;
@@ -20,6 +21,7 @@ use App\Services\ActivityLogger;
 use App\Services\FinanceService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use RuntimeException;
 
@@ -37,96 +39,138 @@ class TransactionController extends Controller
             $tab = 'summary';
         }
 
+        $isFounder = (bool) $request->user()?->isFounder();
+        if ($tab === 'capital' && ! $isFounder) {
+            abort(403, 'Data modal founder hanya dapat diakses oleh founder.');
+        }
+
         $month = trim((string) $request->query('month', ''));
         $type = trim((string) $request->query('type', ''));
         $search = trim((string) $request->query('q', ''));
-
-        $query = Transaction::with(['account', 'counterAccount', 'category', 'creator']);
-
-        if ($month !== '' && preg_match('/^(\d{4})-(\d{2})$/', $month, $m) && checkdate((int) $m[2], 1, (int) $m[1])) {
-            $start = sprintf('%04d-%02d-01', (int) $m[1], (int) $m[2]);
-            $end = date('Y-m-d', strtotime($start . ' +1 month'));
-            $query->where('transaction_date', '>=', $start)->where('transaction_date', '<', $end);
-        } else {
+        if ($month !== '' && (! preg_match('/^(\d{4})-(\d{2})$/', $month, $m) || ! checkdate((int) $m[2], 1, (int) $m[1]))) {
             $month = '';
         }
-
-        if ($tab === 'income') {
-            $query->where('transaction_type', 'income');
-        } elseif ($tab === 'expense') {
-            $query->where('transaction_type', 'expense');
-        } elseif (in_array($type, ['income', 'expense', 'equity', 'transfer'], true)) {
-            $query->where('transaction_type', $type);
-        } else {
-            $type = '';
-        }
-
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('description', 'like', "%{$search}%")
-                    ->orWhere('reference_number', 'like', "%{$search}%");
-            });
-        }
-
-        $transactions = $query
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('id')
-            ->paginate(20)
-            ->withQueryString();
 
         $accounts = $finance->accountsWithBalances();
         $summary = $finance->monthlySummary($month !== '' ? $month : null);
 
-        $invoicesQuery = Invoice::with(['client', 'project', 'payments', 'details'])->orderByDesc('issued_at')->orderByDesc('id');
-        if ($search !== '' && $tab === 'invoices') {
-            $invoicesQuery->where('invoice_number', 'like', "%{$search}%");
+        $transactions = Transaction::query()->paginate(20)->withQueryString();
+        $categories = collect();
+        $invoices = collect();
+        $payments = collect();
+        $vendors = collect();
+        $bills = collect();
+        $budgets = collect();
+        $projectSummaries = collect();
+        $capitalContributions = collect();
+        $founders = collect();
+        $reserves = collect();
+        $assets = collect();
+        $pnl = ['income' => collect(), 'expense' => collect(), 'total_income' => 0.0, 'total_expense' => 0.0, 'net_profit' => 0.0];
+        $clients = collect();
+        $projects = collect();
+
+        if (in_array($tab, ['income', 'expense', 'transactions'], true)) {
+            $query = Transaction::with(['account', 'counterAccount', 'category', 'creator']);
+            if ($month !== '') {
+                $start = $month . '-01';
+                $end = date('Y-m-d', strtotime($start . ' +1 month'));
+                $query->where('transaction_date', '>=', $start)->where('transaction_date', '<', $end);
+            }
+            if ($tab === 'income') {
+                $query->where('transaction_type', 'income');
+            } elseif ($tab === 'expense') {
+                $query->where('transaction_type', 'expense');
+            } elseif (in_array($type, ['income', 'expense', 'equity', 'transfer'], true)) {
+                $query->where('transaction_type', $type);
+            }
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('description', 'like', "%{$search}%")
+                        ->orWhere('reference_number', 'like', "%{$search}%");
+                });
+            }
+            $transactions = $query->orderByDesc('transaction_date')->orderByDesc('id')->paginate(20)->withQueryString();
         }
 
-        $invoices = $invoicesQuery->get();
-        $bills = Bill::with(['vendor', 'project', 'payments'])->orderByDesc('bill_date')->orderByDesc('id')->get();
-        $projectFinances = ProjectFinance::with(['project', 'transaction.category'])->orderByDesc('id')->get();
-
-        $projectSummaries = Project::with(['finances.transaction'])->orderByDesc('id')->get()->map(function (Project $p) {
-            $income = (float) $p->finances->where('finance_role', 'project_income')->sum(fn ($f) => (float) ($f->transaction?->amount ?? 0));
-            $expense = (float) $p->finances->where('finance_role', 'project_expense')->sum(fn ($f) => (float) ($f->transaction?->amount ?? 0));
-            return [
-                'project' => $p,
-                'income' => $income,
-                'expense' => $expense,
-                'profit' => $income - $expense,
-            ];
-        });
+        match ($tab) {
+            'categories' => $categories = TransactionCategory::orderBy('transaction_type')->orderBy('name')->get(),
+            'invoices' => (function () use (&$invoices, &$clients, &$projects, $search) {
+                $q = Invoice::with(['client', 'project', 'payments', 'details'])->orderByDesc('issued_at')->orderByDesc('id');
+                if ($search !== '') {
+                    $q->where('invoice_number', 'like', "%{$search}%");
+                }
+                $invoices = $q->get();
+                $clients = Client::orderBy('name')->get(['id', 'name']);
+                $projects = Project::orderBy('name')->get(['id', 'name']);
+            })(),
+            'payments' => $payments = Payment::with(['invoice.client', 'account'])->orderByDesc('payment_date')->orderByDesc('id')->get(),
+            'debts' => (function () use (&$vendors, &$bills, &$projects) {
+                $vendors = Vendor::orderBy('name')->get();
+                $bills = Bill::with(['vendor', 'project', 'payments'])->orderByDesc('bill_date')->orderByDesc('id')->get();
+                $projects = Project::orderBy('name')->get(['id', 'name']);
+            })(),
+            'budgets' => (function () use (&$budgets, &$categories, &$projects) {
+                $categories = TransactionCategory::where('transaction_type', 'expense')->orderBy('name')->get();
+                $projects = Project::orderBy('name')->get(['id', 'name']);
+                $budgets = Budget::with(['category', 'project'])->orderByDesc('period_start')->get()->map(function (Budget $b) {
+                    $q = Transaction::where('transaction_type', 'expense')
+                        ->whereBetween('transaction_date', [$b->period_start->toDateString(), $b->period_end->toDateString()]);
+                    if ($b->category_id) {
+                        $q->where('category_id', $b->category_id);
+                    }
+                    if ($b->project_id) {
+                        $txIds = ProjectFinance::where('project_id', $b->project_id)
+                            ->where('finance_role', 'project_expense')
+                            ->pluck('transaction_id');
+                        $q->whereIn('id', $txIds);
+                    }
+                    $spent = (float) $q->sum('amount');
+                    $b->spent_amount = $spent;
+                    $b->remaining_amount = round((float) $b->amount - $spent, 2);
+                    $b->usage_percent = (float) $b->amount > 0 ? min(100, (int) round(($spent / (float) $b->amount) * 100)) : 0;
+                    return $b;
+                });
+            })(),
+            'project_finances' => $projectSummaries = Project::with(['finances.transaction'])->orderByDesc('id')->get()->map(function (Project $p) {
+                $income = (float) $p->finances->where('finance_role', 'project_income')->sum(fn ($f) => (float) ($f->transaction?->amount ?? 0));
+                $expense = (float) $p->finances->where('finance_role', 'project_expense')->sum(fn ($f) => (float) ($f->transaction?->amount ?? 0));
+                return ['project' => $p, 'income' => $income, 'expense' => $expense, 'profit' => $income - $expense];
+            }),
+            'capital' => (function () use (&$capitalContributions, &$founders) {
+                $capitalContributions = FounderCapital::with(['founder.employee.user', 'account'])->orderByDesc('contribution_date')->orderByDesc('id')->get();
+                $founders = Founder::with('employee.user')->orderBy('id')->get();
+            })(),
+            'reserves' => (function () use (&$reserves, &$assets) {
+                $reserves = CompanyReserveAllocation::with('account')->orderByDesc('period_start')->get();
+                $assets = CompanyAsset::orderByDesc('purchase_date')->orderByDesc('id')->get();
+            })(),
+            'reports' => $pnl = $finance->profitLossByCategory($month !== '' ? $month : null),
+            default => null,
+        };
 
         return view('finance.index', [
             'activeTab' => $tab,
+            'isFounder' => $isFounder,
             'transactions' => $transactions,
             'accounts' => $accounts,
             'totalCash' => (float) $accounts->sum('current_balance'),
             'summary' => $summary,
-            'categories' => TransactionCategory::orderBy('transaction_type')->orderBy('name')->get(),
+            'categories' => $categories,
             'invoices' => $invoices,
-            'payments' => Payment::with(['invoice.client', 'account'])->orderByDesc('payment_date')->orderByDesc('id')->get(),
-            'vendors' => Vendor::orderBy('name')->get(),
+            'payments' => $payments,
+            'vendors' => $vendors,
             'bills' => $bills,
-            'budgets' => Budget::with(['category', 'project'])->orderByDesc('period_start')->get(),
-            'projectFinances' => $projectFinances,
+            'budgets' => $budgets,
             'projectSummaries' => $projectSummaries,
-            'capitalContributions' => FounderCapital::with(['founder.employee.user', 'account'])->orderByDesc('contribution_date')->orderByDesc('id')->get(),
-            'founders' => Founder::with('employee.user')->orderBy('id')->get(),
-            'reserves' => CompanyReserveAllocation::with('account')->orderByDesc('period_start')->get(),
-            'assets' => CompanyAsset::orderByDesc('purchase_date')->orderByDesc('id')->get(),
-            'pnl' => $finance->profitLossByCategory($month !== '' ? $month : null),
-            'clients' => Client::orderBy('name')->get(),
-            'projects' => Project::orderBy('name')->get(),
-            'tabCounts' => [
-                'invoices' => $invoices->count(),
-                'debts' => $bills->whereIn('status', ['unpaid', 'partial'])->count(),
-            ],
-            'filters' => [
-                'month' => $month,
-                'type' => $type,
-                'q' => $search,
-            ],
+            'capitalContributions' => $capitalContributions,
+            'founders' => $founders,
+            'reserves' => $reserves,
+            'assets' => $assets,
+            'pnl' => $pnl,
+            'clients' => $clients,
+            'projects' => $projects,
+            'filters' => ['month' => $month, 'type' => $type, 'q' => $search],
         ]);
     }
 
@@ -156,6 +200,12 @@ class TransactionController extends Controller
         }
     }
 
+    public function reverse(Request $request, Transaction $transaction, FinanceService $finance): RedirectResponse
+    {
+        $reversal = $finance->reverseTransaction($transaction, (int) $request->user()->id);
+        return back()->with('success', "Jurnal koreksi berhasil dibuat ({$reversal->reference_number}).");
+    }
+
     public function storeCategory(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -182,14 +232,22 @@ class TransactionController extends Controller
             'invoice_number' => ['nullable', 'string', 'max:50', 'unique:invoices,invoice_number'],
             'issued_at' => ['required', 'date'],
             'due_date' => ['nullable', 'date'],
-            'item_description' => ['required', 'string', 'max:255'],
-            'quantity' => ['required', 'numeric', 'gt:0'],
-            'unit_price' => ['required', 'numeric', 'min:0'],
+            'item_description' => ['nullable', 'string', 'max:255'],
+            'quantity' => ['nullable', 'numeric', 'gt:0'],
+            'unit_price' => ['nullable', 'numeric', 'min:0'],
+            'items' => ['nullable', 'array'],
+            'items.*.description' => ['required_with:items', 'string', 'max:255'],
+            'items.*.quantity' => ['required_with:items', 'numeric', 'gt:0'],
+            'items.*.unit_price' => ['required_with:items', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'apply_tax' => ['nullable', 'boolean'],
             'status' => ['nullable', 'in:draft,sent'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
+
+        if (empty($validated['items']) && empty($validated['item_description'])) {
+            return back()->withErrors(['item_description' => 'Minimal 1 item invoice wajib diisi.'])->withInput();
+        }
 
         try {
             $invoice = $finance->createInvoice($validated, (int) $request->user()->id);
@@ -197,6 +255,27 @@ class TransactionController extends Controller
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
+    }
+
+    public function printInvoice(Invoice $invoice): View
+    {
+        $invoice->load(['client', 'project', 'details', 'payments']);
+        return view('finance.invoice-print', [
+            'invoice' => $invoice,
+            'profile' => CompanyProfile::first(),
+        ]);
+    }
+
+    public function cancelInvoice(Request $request, Invoice $invoice): RedirectResponse
+    {
+        if ($invoice->payments()->exists()) {
+            return back()->with('error', 'Invoice yang sudah memiliki pembayaran tidak dapat dibatalkan.');
+        }
+
+        $invoice->update(['status' => 'cancelled']);
+        ActivityLogger::log($request->user()->id, 'cancel_invoice', 'invoice', $invoice->id, "Membatalkan invoice {$invoice->invoice_number}");
+
+        return redirect()->route('finance.index', ['tab' => 'invoices'])->with('success', "Invoice {$invoice->invoice_number} dibatalkan.");
     }
 
     public function payInvoice(Request $request, Invoice $invoice, FinanceService $finance): RedirectResponse
@@ -252,6 +331,18 @@ class TransactionController extends Controller
         } catch (RuntimeException $e) {
             return back()->with('error', $e->getMessage())->withInput();
         }
+    }
+
+    public function cancelBill(Request $request, Bill $bill): RedirectResponse
+    {
+        if ($bill->payments()->exists()) {
+            return back()->with('error', 'Tagihan yang sudah memiliki pembayaran tidak dapat dibatalkan.');
+        }
+
+        $bill->update(['status' => 'cancelled']);
+        ActivityLogger::log($request->user()->id, 'cancel_bill', 'bill', $bill->id, "Membatalkan tagihan vendor {$bill->bill_number}");
+
+        return redirect()->route('finance.index', ['tab' => 'debts'])->with('success', "Tagihan {$bill->bill_number} dibatalkan.");
     }
 
     public function payBill(Request $request, Bill $bill, FinanceService $finance): RedirectResponse

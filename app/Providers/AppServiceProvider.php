@@ -8,7 +8,9 @@ use App\Models\FinancialAccount;
 use App\Models\Notification;
 use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
@@ -23,6 +25,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Carbon::setLocale('id');
+        Paginator::defaultView('components.pagination');
+
+        Gate::before(function (User $user, string $ability): ?bool {
+            return $user->hasPermission($ability) ? true : null;
+        });
 
         View::composer(['layouts.app', 'dashboard', 'projects.index'], function ($view): void {
             try {

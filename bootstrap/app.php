@@ -13,6 +13,7 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
             'founder' => \App\Http\Middleware\EnsureFounderRole::class,
+            'finance_access' => \App\Http\Middleware\EnsureFinanceAccess::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

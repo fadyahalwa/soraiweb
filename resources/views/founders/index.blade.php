@@ -8,7 +8,7 @@
         $labelCls = 'mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]';
     @endphp
 
-    <div x-data="{ empModal: false, deptModal: false, posModal: false, payrollModal: false, payDetailModal: false, payDetailUrl: '', payDetailName: '' }">
+    <div x-data="{ empModal: false, editEmpModal: false, editEmpUrl: '', editEmpSalary: 0, editEmpType: 'full_time', editEmpStatus: 'active', editEmpPos: '', deptModal: false, posModal: false, payrollModal: false, editSlipModal: false, editSlipUrl: '', editSlipName: '', editSlipBase: 0, editSlipBonus: 0, editSlipDeduction: 0, payDetailModal: false, payDetailUrl: '', payDetailName: '' }">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Tata Kelola &amp; SDM</p>
@@ -54,7 +54,7 @@
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
                             <thead class="border-b border-[#c6bbaa] bg-[#f2efe8]/70 text-[10px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:border-[#33312e] dark:bg-[#171717] dark:text-[#b5b0a6]">
-                                <tr><th class="px-4 py-2.5">Karyawan</th><th class="px-3 py-2.5">Kode</th><th class="px-3 py-2.5">Jabatan</th><th class="px-3 py-2.5">Tipe</th><th class="px-4 py-2.5 text-right">Gaji Pokok</th></tr>
+                                <tr><th class="px-4 py-2.5">Karyawan</th><th class="px-3 py-2.5">Kode</th><th class="px-3 py-2.5">Jabatan</th><th class="px-3 py-2.5">Tipe</th><th class="px-3 py-2.5 text-right">Gaji Pokok</th><th class="px-4 py-2.5 text-right">Aksi</th></tr>
                             </thead>
                             <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
                                 @foreach ($employees as $emp)
@@ -66,7 +66,14 @@
                                         <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $emp->employee_code }}</td>
                                         <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $emp->position?->title ?? '-' }}</td>
                                         <td class="px-3 py-3 uppercase text-[#66625b] dark:text-[#b5b0a6]">{{ str_replace('_', ' ', $emp->employment_type) }}</td>
-                                        <td class="px-4 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $emp->base_salary, 0, ',', '.') }}</td>
+                                        <td class="px-3 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $emp->base_salary, 0, ',', '.') }}</td>
+                                        <td class="px-4 py-3 text-right">
+                                            <button
+                                                type="button"
+                                                @click="editEmpUrl = '{{ route('founders.employees.update', $emp) }}'; editEmpSalary = {{ (float) $emp->base_salary }}; editEmpType = '{{ $emp->employment_type }}'; editEmpStatus = '{{ $emp->employment_status }}'; editEmpPos = '{{ $emp->position_id ?? '' }}'; editEmpModal = true"
+                                                class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]"
+                                            >Ubah</button>
+                                        </td>
                                     </tr>
                                 @endforeach
                             </tbody>
@@ -231,11 +238,14 @@
                                                 <td class="px-3 py-2.5 text-right tabular-nums">Rp {{ number_format((float) $d->bonus, 0, ',', '.') }}</td>
                                                 <td class="px-3 py-2.5 text-right tabular-nums">Rp {{ number_format((float) $d->deduction, 0, ',', '.') }}</td>
                                                 <td class="px-3 py-2.5 text-right font-semibold tabular-nums">Rp {{ number_format((float) $d->net_salary, 0, ',', '.') }}</td>
-                                                <td class="px-5 py-2.5 text-right">
+                                                <td class="px-5 py-2.5 text-right whitespace-nowrap">
                                                     @if ($isPaid)
                                                         <span class="font-semibold text-[#2d5e40] dark:text-[#7cc494]">Lunas</span>
                                                     @else
-                                                        <button type="button" @click="payDetailUrl = '{{ route('founders.payroll.pay', $d) }}'; payDetailName = '{{ addslashes($d->employee?->user?->full_name ?? 'Karyawan') }}'; payDetailModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Bayar</button>
+                                                        <div class="inline-flex items-center gap-1.5">
+                                                            <button type="button" @click="editSlipUrl = '{{ route('founders.payroll.detail.update', $d) }}'; editSlipName = '{{ addslashes($d->employee?->user?->full_name ?? 'Karyawan') }}'; editSlipBase = {{ (float) $d->base_salary }}; editSlipBonus = {{ (float) $d->bonus }}; editSlipDeduction = {{ (float) $d->deduction }}; editSlipModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2 text-[11px] font-semibold dark:border-[#8b877e]">Ubah</button>
+                                                            <button type="button" @click="payDetailUrl = '{{ route('founders.payroll.pay', $d) }}'; payDetailName = '{{ addslashes($d->employee?->user?->full_name ?? 'Karyawan') }}'; payDetailModal = true" class="min-h-[32px] rounded-[4px] bg-[#171717] px-2.5 text-[11px] font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Bayar</button>
+                                                        </div>
                                                     @endif
                                                 </td>
                                             </tr>
@@ -316,6 +326,32 @@
                 </div>
                 <div><label for="prl-notes" class="{{ $labelCls }}">Catatan</label><input id="prl-notes" name="notes" type="text" class="{{ $inputCls }}"></div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Buat Periode</button>
+            </form>
+        </x-editorial-modal>
+
+        <x-editorial-modal show="editEmpModal" title="Ubah Data Karyawan">
+            <form :action="editEmpUrl" method="POST" class="space-y-4">
+                @csrf @method('PUT')
+                <div><label for="ee-pos" class="{{ $labelCls }}">Jabatan</label><select id="ee-pos" name="position_id" x-model="editEmpPos" class="{{ $inputCls }}"><option value="">-</option>@foreach ($positions as $pos)<option value="{{ $pos->id }}">{{ $pos->title }}</option>@endforeach</select></div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label for="ee-type" class="{{ $labelCls }}">Tipe Kerja</label><select id="ee-type" name="employment_type" x-model="editEmpType" class="{{ $inputCls }}"><option value="founder">Founder</option><option value="full_time">Full Time</option><option value="part_time">Part Time</option><option value="contract">Contract</option><option value="intern">Intern</option></select></div>
+                    <div><label for="ee-st" class="{{ $labelCls }}">Status</label><select id="ee-st" name="employment_status" x-model="editEmpStatus" class="{{ $inputCls }}"><option value="active">Active</option><option value="inactive">Inactive</option><option value="resigned">Resigned</option></select></div>
+                </div>
+                <div><label for="ee-sal" class="{{ $labelCls }}">Gaji Pokok (Rp)</label><input id="ee-sal" name="base_salary" type="number" min="0" x-model="editEmpSalary" required class="{{ $inputCls }}"></div>
+                <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Perubahan</button>
+            </form>
+        </x-editorial-modal>
+
+        <x-editorial-modal show="editSlipModal" title="Ubah Komponen Slip Gaji" subtitle="Bonus dan potongan dihitung otomatis ke gaji bersih.">
+            <form :action="editSlipUrl" method="POST" class="space-y-4">
+                @csrf @method('PATCH')
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Karyawan: <strong class="text-[#171717] dark:text-[#f2efe8]" x-text="editSlipName"></strong></p>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div><label for="es-base" class="{{ $labelCls }}">Gaji Pokok</label><input id="es-base" name="base_salary" type="number" min="0" x-model="editSlipBase" required class="{{ $inputCls }}"></div>
+                    <div><label for="es-bon" class="{{ $labelCls }}">Bonus</label><input id="es-bon" name="bonus" type="number" min="0" x-model="editSlipBonus" class="{{ $inputCls }}"></div>
+                    <div><label for="es-ded" class="{{ $labelCls }}">Potongan</label><input id="es-ded" name="deduction" type="number" min="0" x-model="editSlipDeduction" class="{{ $inputCls }}"></div>
+                </div>
+                <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Slip Gaji</button>
             </form>
         </x-editorial-modal>
 

@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:5,1')->name('login.attempt');
 });
 
 Route::middleware('auth')->group(function () {
@@ -28,16 +28,20 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', [DashboardController::class, 'index'])->name('dashboard');
 
-    // Keuangan & Pembukuan
-    Route::prefix('keuangan')->name('finance.')->group(function () {
+    // Keuangan & Pembukuan (RBAC: super_admin, founder, admin)
+    Route::middleware('finance_access')->prefix('keuangan')->name('finance.')->group(function () {
         Route::get('/', [TransactionController::class, 'index'])->name('index');
         Route::post('/transaksi', [TransactionController::class, 'store'])->name('transactions.store');
+        Route::post('/transaksi/{transaction}/koreksi', [TransactionController::class, 'reverse'])->name('transactions.reverse');
         Route::post('/kategori', [TransactionController::class, 'storeCategory'])->name('categories.store');
         Route::post('/invoice', [TransactionController::class, 'storeInvoice'])->name('invoices.store');
+        Route::get('/invoice/{invoice}/cetak', [TransactionController::class, 'printInvoice'])->name('invoices.print');
         Route::post('/invoice/{invoice}/bayar', [TransactionController::class, 'payInvoice'])->name('invoices.pay');
+        Route::patch('/invoice/{invoice}/batal', [TransactionController::class, 'cancelInvoice'])->name('invoices.cancel');
         Route::post('/vendor', [TransactionController::class, 'storeVendor'])->name('vendors.store');
         Route::post('/tagihan', [TransactionController::class, 'storeBill'])->name('bills.store');
         Route::post('/tagihan/{bill}/bayar', [TransactionController::class, 'payBill'])->name('bills.pay');
+        Route::patch('/tagihan/{bill}/batal', [TransactionController::class, 'cancelBill'])->name('bills.cancel');
         Route::post('/anggaran', [TransactionController::class, 'storeBudget'])->name('budgets.store');
         Route::post('/aset', [TransactionController::class, 'storeAsset'])->name('assets.store');
         Route::post('/cadangan', [TransactionController::class, 'storeReserve'])->name('reserves.store');
@@ -54,18 +58,24 @@ Route::middleware('auth')->group(function () {
         Route::post('/layanan', [ClientController::class, 'storeService'])->name('services.store');
         Route::post('/paket', [ClientController::class, 'storePackage'])->name('packages.store');
         Route::post('/proposal', [ClientController::class, 'storeProposal'])->name('proposals.store');
+        Route::get('/proposal/{proposal}/cetak', [ClientController::class, 'printProposal'])->name('proposals.print');
         Route::patch('/proposal/{proposal}/status', [ClientController::class, 'updateProposalStatus'])->name('proposals.status');
         Route::post('/kontrak', [ClientController::class, 'storeContract'])->name('contracts.store');
         Route::post('/feedback', [ClientController::class, 'storeFeedback'])->name('feedback.store');
         Route::patch('/feedback/{feedback}/status', [ClientController::class, 'updateFeedbackStatus'])->name('feedback.status');
+        Route::get('/{client}', [ClientController::class, 'show'])->name('show');
+        Route::put('/{client}', [ClientController::class, 'update'])->name('update');
     });
 
     // Proyek & Operasional
     Route::get('/proyek', [ProjectController::class, 'index'])->name('projects.index');
     Route::post('/proyek', [ProjectController::class, 'store'])->name('projects.store');
+    Route::put('/proyek/{project}', [ProjectController::class, 'update'])->name('projects.update');
     Route::patch('/proyek/{project}/status', [ProjectController::class, 'updateStatus'])->name('projects.status');
     Route::post('/proyek/{project}/anggota', [ProjectController::class, 'storeMember'])->name('projects.members.store');
     Route::post('/proyek/{project}/tugas', [ProjectController::class, 'storeTask'])->name('projects.tasks.store');
+    Route::put('/tugas/{task}', [ProjectController::class, 'updateTask'])->name('tasks.update');
+    Route::delete('/tugas/{task}', [ProjectController::class, 'destroyTask'])->name('tasks.destroy');
     Route::patch('/tugas/{task}/status', [ProjectController::class, 'updateTaskStatus'])->name('tasks.status');
     Route::post('/tugas/{task}/komentar', [ProjectController::class, 'storeTaskComment'])->name('tasks.comments.store');
     Route::post('/proyek/{project}/revisi', [ProjectController::class, 'storeRevision'])->name('projects.revisions.store');
@@ -85,6 +95,8 @@ Route::middleware('auth')->group(function () {
     Route::prefix('brand')->name('brand.')->group(function () {
         Route::get('/', [BrandController::class, 'index'])->name('index');
         Route::post('/aset', [BrandController::class, 'storeAsset'])->name('assets.store');
+        Route::put('/aset/{brandAsset}', [BrandController::class, 'updateAsset'])->name('assets.update');
+        Route::delete('/aset/{brandAsset}', [BrandController::class, 'destroyAsset'])->name('assets.destroy');
         Route::get('/aset/{brandAsset}/download', [BrandController::class, 'downloadAsset'])->name('assets.download');
     });
 
@@ -106,10 +118,12 @@ Route::middleware('auth')->group(function () {
         Route::post('/laba/cairkan', [FounderController::class, 'executeProfit'])->name('profit.execute');
         Route::post('/modal', [FounderController::class, 'storeCapital'])->name('capital.store');
         Route::post('/karyawan', [FounderController::class, 'storeEmployee'])->name('employees.store');
+        Route::put('/karyawan/{employee}', [FounderController::class, 'updateEmployee'])->name('employees.update');
         Route::post('/divisi', [FounderController::class, 'storeDepartment'])->name('departments.store');
         Route::post('/jabatan', [FounderController::class, 'storePosition'])->name('positions.store');
         Route::post('/payroll', [FounderController::class, 'storePayroll'])->name('payroll.store');
         Route::patch('/payroll/{payroll}/status', [FounderController::class, 'updatePayrollStatus'])->name('payroll.status');
+        Route::patch('/payroll/detail/{payrollDetail}', [FounderController::class, 'updatePayrollDetail'])->name('payroll.detail.update');
         Route::post('/payroll/detail/{payrollDetail}/bayar', [FounderController::class, 'payPayrollDetail'])->name('payroll.pay');
     });
 });

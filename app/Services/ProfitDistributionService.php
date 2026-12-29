@@ -87,12 +87,12 @@ class ProfitDistributionService
         }
 
         return DB::transaction(function () use ($period, $startDate, $endDate, $userId) {
-            $exists = ProfitDistribution::where('period_start', $startDate)
+            $existingRows = ProfitDistribution::where('period_start', $startDate)
                 ->where('period_end', $endDate)
                 ->lockForUpdate()
-                ->exists();
+                ->get();
 
-            if ($exists) {
+            if ($existingRows->isNotEmpty() && $existingRows->contains(fn ($r) => $r->status !== 'cancelled')) {
                 throw new RuntimeException('Draft pembagian laba periode ini sudah pernah dibuat.');
             }
 
@@ -119,32 +119,74 @@ class ProfitDistributionService
             $founderShare = $shareCents / 100;
             $reserveShare = ($totalCents - 2 * $shareCents) / 100;
 
-            foreach ($founders as $founder) {
-                $dist = ProfitDistribution::create([
-                    'founder_id' => $founder->id,
-                    'period_start' => $startDate,
-                    'period_end' => $endDate,
-                    'amount' => number_format($founderShare, 2, '.', ''),
-                    'status' => 'planned',
-                ]);
+            if ($existingRows->isNotEmpty()) {
+                // Re-draft previously cancelled period in place so unique constraints remain intact.
+                foreach ($existingRows as $dist) {
+                    $dist->update([
+                        'amount' => number_format($founderShare, 2, '.', ''),
+                        'status' => 'planned',
+                        'distribution_date' => null,
+                    ]);
 
-                foreach ($founders as $approver) {
-                    ProfitDistributionApproval::create([
-                        'distribution_id' => $dist->id,
-                        'founder_id' => $approver->id,
-                        'status' => 'pending',
+                    foreach ($founders as $approver) {
+                        ProfitDistributionApproval::updateOrCreate(
+                            ['distribution_id' => $dist->id, 'founder_id' => $approver->id],
+                            ['status' => 'pending', 'notes' => null, 'approved_at' => null]
+                        );
+                    }
+                }
+
+                $existingReserve = CompanyReserveAllocation::where('period_start', $startDate)
+                    ->where('period_end', $endDate)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingReserve) {
+                    $existingReserve->update([
+                        'amount' => number_format($reserveShare, 2, '.', ''),
+                        'status' => 'planned',
+                        'allocation_date' => null,
+                        'created_by' => $userId,
+                        'notes' => 'Alokasi ulang sepertiga laba bersih',
+                    ]);
+                } else {
+                    CompanyReserveAllocation::create([
+                        'period_start' => $startDate,
+                        'period_end' => $endDate,
+                        'amount' => number_format($reserveShare, 2, '.', ''),
+                        'status' => 'planned',
+                        'created_by' => $userId,
+                        'notes' => 'Alokasi sepertiga laba bersih',
                     ]);
                 }
-            }
+            } else {
+                foreach ($founders as $founder) {
+                    $dist = ProfitDistribution::create([
+                        'founder_id' => $founder->id,
+                        'period_start' => $startDate,
+                        'period_end' => $endDate,
+                        'amount' => number_format($founderShare, 2, '.', ''),
+                        'status' => 'planned',
+                    ]);
 
-            CompanyReserveAllocation::create([
-                'period_start' => $startDate,
-                'period_end' => $endDate,
-                'amount' => number_format($reserveShare, 2, '.', ''),
-                'status' => 'planned',
-                'created_by' => $userId,
-                'notes' => 'Alokasi sepertiga laba bersih',
-            ]);
+                    foreach ($founders as $approver) {
+                        ProfitDistributionApproval::create([
+                            'distribution_id' => $dist->id,
+                            'founder_id' => $approver->id,
+                            'status' => 'pending',
+                        ]);
+                    }
+                }
+
+                CompanyReserveAllocation::create([
+                    'period_start' => $startDate,
+                    'period_end' => $endDate,
+                    'amount' => number_format($reserveShare, 2, '.', ''),
+                    'status' => 'planned',
+                    'created_by' => $userId,
+                    'notes' => 'Alokasi sepertiga laba bersih',
+                ]);
+            }
 
             ActivityLogger::log(
                 $userId,
@@ -152,6 +194,15 @@ class ProfitDistributionService
                 'profit_distribution',
                 null,
                 'Membuat draft pembagian laba periode ' . $period
+            );
+
+            NotificationService::notifyFounders(
+                "Persetujuan Laba {$period}",
+                'Draft pembagian laba periode ' . $period . ' menunggu persetujuan founder.',
+                'approval',
+                'profit_distribution',
+                null,
+                $userId
             );
 
             return [

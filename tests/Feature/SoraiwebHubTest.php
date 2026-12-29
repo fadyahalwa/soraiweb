@@ -367,6 +367,14 @@ class SoraiwebHubTest extends TestCase
 
         $this->actingAs($staffUser);
         $this->get('/pendiri')->assertStatus(403);
+        $this->get('/keuangan')->assertStatus(403);
+        $this->post('/keuangan/transaksi', [
+            'account_id' => 1,
+            'type' => 'income',
+            'category' => 'Bypass',
+            'amount' => 100,
+            'transaction_date' => now()->toDateString(),
+        ])->assertStatus(403);
         $this->post('/pengaturan/perusahaan', [
             'brand_name' => 'Hack',
             'legal_name' => 'Hack',
@@ -375,5 +383,128 @@ class SoraiwebHubTest extends TestCase
             'role_id' => $staffRole->id,
             'permission_id' => $perm->id,
         ])->assertStatus(403);
+    }
+
+    public function test_audit_hardening_features(): void
+    {
+        $this->assertSame('Asia/Jakarta', config('app.timezone'));
+
+        $founder = $this->founderUser();
+        $this->actingAs($founder);
+
+        // Editorial 404 page
+        $this->get('/halaman-yang-tidak-ada-xyz')->assertStatus(404)->assertSee('Halaman tidak ditemukan');
+
+        // Client create + 360 JSON + update
+        $this->post('/klien', ['name' => 'Audit Klien', 'client_type' => 'company', 'status' => 'active'])->assertSessionHas('success');
+        $client = Client::where('name', 'Audit Klien')->firstOrFail();
+        $this->getJson("/klien/{$client->id}")->assertStatus(200)->assertJsonPath('name', 'Audit Klien');
+        $this->put("/klien/{$client->id}", ['name' => 'Audit Klien Updated', 'client_type' => 'company', 'status' => 'active'])->assertSessionHas('success');
+        $this->assertSame('Audit Klien Updated', $client->fresh()->name);
+
+        // Complaint triggers automatic notification to other founders
+        $this->post('/klien/feedback', [
+            'client_id' => $client->id,
+            'feedback_type' => 'complaint',
+            'subject' => 'Bug Audit Test',
+            'message' => 'Detail komplain untuk tes notifikasi.',
+        ])->assertSessionHas('success');
+
+        // Multi-item invoice + overpayment guard + print view
+        $this->post('/keuangan/invoice', [
+            'client_id' => $client->id,
+            'issued_at' => now()->toDateString(),
+            'items' => [
+                ['description' => 'Desain UI', 'quantity' => 1, 'unit_price' => 1000000],
+                ['description' => 'Frontend', 'quantity' => 2, 'unit_price' => 500000],
+            ],
+        ])->assertSessionHas('success');
+        $invoice = Invoice::where('client_id', $client->id)->firstOrFail();
+        $this->assertEquals(2000000.0, (float) $invoice->total);
+        $this->assertCount(2, $invoice->details);
+        $this->get("/keuangan/invoice/{$invoice->id}/cetak")->assertStatus(200)->assertSee($invoice->invoice_number);
+
+        // Overpayment must be rejected
+        $this->post("/keuangan/invoice/{$invoice->id}/bayar", [
+            'account_id' => 1,
+            'amount' => 3000000,
+            'payment_date' => now()->toDateString(),
+            'payment_method' => 'bank_transfer',
+        ])->assertSessionHas('error');
+        $this->assertSame('sent', $invoice->fresh()->status);
+
+        // Multi-item proposal + print view
+        $this->post('/klien/proposal', [
+            'client_id' => $client->id,
+            'title' => 'Proposal Multi Audit',
+            'issued_at' => now()->toDateString(),
+            'items' => [
+                ['description' => 'Discovery', 'quantity' => 1, 'unit_price' => 1500000],
+                ['description' => 'Build', 'quantity' => 1, 'unit_price' => 3500000],
+            ],
+        ])->assertSessionHas('success');
+        $proposal = \App\Models\Proposal::where('title', 'Proposal Multi Audit')->firstOrFail();
+        $this->assertEquals(5000000.0, (float) $proposal->total);
+        $this->get("/klien/proposal/{$proposal->id}/cetak")->assertStatus(200)->assertSee($proposal->proposal_number);
+
+        // Payroll bonus/deduction edit recomputes net_salary
+        $this->post('/pendiri/payroll', ['period_start' => '2031-02-01', 'period_end' => '2031-02-28'])->assertSessionHas('success');
+        $payroll = Payroll::where('period_start', '2031-02-01')->firstOrFail();
+        $detail = PayrollDetail::where('payroll_id', $payroll->id)->first();
+        if ($detail) {
+            $this->patch("/pendiri/payroll/detail/{$detail->id}", [
+                'base_salary' => 5000000,
+                'bonus' => 750000,
+                'deduction' => 250000,
+            ])->assertSessionHas('success');
+            $this->assertEquals(5500000.0, (float) $detail->fresh()->net_salary);
+        }
+
+        // Brand asset edit & delete
+        $this->post('/brand/aset', ['name' => 'Aset Audit', 'asset_type' => 'template', 'version' => '1.0'])->assertSessionHas('success');
+        $asset = BrandAsset::where('name', 'Aset Audit')->firstOrFail();
+        $this->put("/brand/aset/{$asset->id}", ['name' => 'Aset Audit Edit', 'asset_type' => 'template', 'version' => '1.1'])->assertSessionHas('success');
+        $this->assertSame('Aset Audit Edit', $asset->fresh()->name);
+        $this->delete("/brand/aset/{$asset->id}")->assertSessionHas('success');
+        $this->assertFalse(BrandAsset::where('id', $asset->id)->exists());
+
+        // Project edit + task edit + delete
+        $this->post('/proyek', ['client_id' => $client->id, 'name' => 'Proyek Audit', 'priority' => 'medium', 'status' => 'planning'])->assertSessionHas('success');
+        $project = Project::where('name', 'Proyek Audit')->firstOrFail();
+        $this->put("/proyek/{$project->id}", ['name' => 'Proyek Audit Edit', 'priority' => 'high', 'status' => 'in_progress'])->assertSessionHas('success');
+        $this->assertSame('Proyek Audit Edit', $project->fresh()->name);
+        $this->post("/proyek/{$project->id}/tugas", ['title' => 'Tugas Edit Test', 'priority' => 'low'])->assertSessionHas('success');
+        $task = ProjectTask::where('title', 'Tugas Edit Test')->firstOrFail();
+        $this->put("/tugas/{$task->id}", ['title' => 'Tugas Sudah Diubah', 'priority' => 'urgent', 'status' => 'done'])->assertSessionHas('success');
+        $this->assertSame(100, (int) $project->fresh()->progress_percent);
+        $this->delete("/tugas/{$task->id}")->assertSessionHas('success');
+        $this->assertFalse(ProjectTask::where('id', $task->id)->exists());
+
+        // Re-draft cancelled profit distribution
+        $this->post('/keuangan/transaksi', [
+            'account_id' => 1,
+            'type' => 'income',
+            'category' => 'Audit Income',
+            'amount' => 3000000,
+            'transaction_date' => '2024-01-15',
+        ])->assertSessionHas('success');
+        $service = app(\App\Services\ProfitDistributionService::class);
+        $service->createDraft('2024-01', $founder->id);
+        $dist = \App\Models\ProfitDistribution::where('period_start', '2024-01-01')->firstOrFail();
+        $fId = $founder->founderId();
+        if ($fId) {
+            $service->decideApproval($dist->id, $fId, 'rejected', 'Revisi audit', $founder->id);
+            $this->assertSame('cancelled', $dist->fresh()->status);
+            $service->createDraft('2024-01', $founder->id);
+            $this->assertSame('planned', $dist->fresh()->status);
+        }
+
+        // Login rate limiter returns 429 on 6th attempt
+        \Illuminate\Support\Facades\Auth::logout();
+        \Illuminate\Support\Facades\RateLimiter::clear(request()->ip());
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => 'throttle@example.com', 'password' => 'bad']);
+        }
+        $this->post('/login', ['email' => 'throttle@example.com', 'password' => 'bad'])->assertStatus(429);
     }
 }

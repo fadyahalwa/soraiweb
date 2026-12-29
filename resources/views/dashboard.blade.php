@@ -40,6 +40,7 @@
             'priority' => $t->priority,
             'status' => $t->status,
             'status_url' => route('tasks.status', $t),
+            'assignee_user_id' => $t->assignee?->user_id,
             'assignee_initials' => $t->assignee?->user?->initials() ?? null,
             'assignee_name' => $t->assignee?->user?->full_name ?? 'Belum ditugaskan',
             'due_label' => $t->due_date ? $t->due_date->translatedFormat('d M') : 'Fleksibel',
@@ -52,7 +53,8 @@
     <div
         x-data="{
             team: @js($teamMembersJs),
-            teamIdx: 0,
+            teamIdx: -1,
+            selectedMemberUserId: null,
             priorityFilter: 'all',
             focusTasks: @js($focusTasksJs),
             upcomingFilter: 'week',
@@ -61,16 +63,39 @@
             newTaskModal: false,
             newTaskAction: '{{ $firstAssignableUrl }}',
             get filteredFocusTasks() {
-                const list = this.priorityFilter === 'all'
-                    ? this.focusTasks
-                    : this.focusTasks.filter(t => t.priority === this.priorityFilter);
+                let list = this.focusTasks;
+                if (this.selectedMemberUserId !== null) {
+                    list = list.filter(t => t.assignee_user_id === this.selectedMemberUserId);
+                }
+                if (this.priorityFilter !== 'all') {
+                    list = list.filter(t => t.priority === this.priorityFilter);
+                }
                 return list.slice(0, 5);
             },
             get currentFeatured() {
                 return this.featured[this.featuredIdx] || null;
             },
-            prevTeam() { if (this.team.length) this.teamIdx = (this.teamIdx - 1 + this.team.length) % this.team.length; },
-            nextTeam() { if (this.team.length) this.teamIdx = (this.teamIdx + 1) % this.team.length; },
+            selectTeam(idx) {
+                if (this.teamIdx === idx) {
+                    this.teamIdx = -1;
+                    this.selectedMemberUserId = null;
+                } else {
+                    this.teamIdx = idx;
+                    this.selectedMemberUserId = this.team[idx]?.id ?? null;
+                }
+            },
+            prevTeam() {
+                if (!this.team.length) return;
+                const next = this.teamIdx <= 0 ? this.team.length - 1 : this.teamIdx - 1;
+                this.teamIdx = next;
+                this.selectedMemberUserId = this.team[next]?.id ?? null;
+            },
+            nextTeam() {
+                if (!this.team.length) return;
+                const next = this.teamIdx >= this.team.length - 1 ? 0 : this.teamIdx + 1;
+                this.teamIdx = next;
+                this.selectedMemberUserId = this.team[next]?.id ?? null;
+            },
             prevFeatured() { if (this.featured.length) this.featuredIdx = (this.featuredIdx - 1 + this.featured.length) % this.featured.length; },
             nextFeatured() { if (this.featured.length) this.featuredIdx = (this.featuredIdx + 1) % this.featured.length; },
             updateTaskAction(selectEl) {
@@ -108,7 +133,7 @@
                             @php $mAvatar = $member->avatarUrl(); @endphp
                             <button
                                 type="button"
-                                @click="teamIdx = {{ $idx }}"
+                                @click="selectTeam({{ $idx }})"
                                 title="{{ $member->full_name }}"
                                 :class="teamIdx === {{ $idx }} ? 'z-10 scale-110 ring-2 ring-[#735e46] dark:ring-[#a18c72]' : 'opacity-80 hover:opacity-100'"
                                 class="relative grid h-8 w-8 overflow-hidden rounded-[4px] border border-[#f2efe8] bg-[#171717] text-[10px] font-semibold text-[#f2efe8] transition-all duration-150 dark:border-[#171717] dark:bg-[#f2efe8] dark:text-[#171717]"
@@ -129,19 +154,30 @@
                     >
                         <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"></path></svg>
                     </button>
-                    <span class="ml-1 max-w-[120px] truncate text-xs font-medium text-[#66625b] dark:text-[#b5b0a6]" x-text="team[teamIdx]?.name ?? ''"></span>
+                    <span class="ml-1 max-w-[120px] truncate text-xs font-medium text-[#66625b] dark:text-[#b5b0a6]" x-text="teamIdx >= 0 ? (team[teamIdx]?.name ?? '') : 'Semua Tim'"></span>
+                    <button
+                        type="button"
+                        x-show="selectedMemberUserId !== null"
+                        x-cloak
+                        @click="teamIdx = -1; selectedMemberUserId = null"
+                        class="rounded-[2px] border border-[#857a69] px-1.5 py-0.5 text-[10px] font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]"
+                    >
+                        Reset
+                    </button>
                 </div>
             @endif
 
             {{-- Primary CTAs --}}
             <div class="flex flex-wrap items-center gap-2">
-                <button
-                    type="button"
-                    @click="txModalOpen = true"
-                    class="inline-flex min-h-[40px] items-center rounded-[4px] border border-[#857a69] bg-transparent px-3.5 text-xs font-semibold text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]"
-                >
-                    + Transaksi
-                </button>
+                @if ($user?->hasFinanceAccess())
+                    <button
+                        type="button"
+                        @click="txModalOpen = true"
+                        class="inline-flex min-h-[40px] items-center rounded-[4px] border border-[#857a69] bg-transparent px-3.5 text-xs font-semibold text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]"
+                    >
+                        + Transaksi
+                    </button>
+                @endif
                 <button
                     type="button"
                     @click="newTaskModal = true"

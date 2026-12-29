@@ -229,6 +229,21 @@ class FounderController extends Controller
         return redirect()->route('founders.index', ['tab' => 'employees'])->with('success', 'Data karyawan dan akun login berhasil dibuat.');
     }
 
+    public function updateEmployee(Request $request, Employee $employee): RedirectResponse
+    {
+        $validated = $request->validate([
+            'position_id' => ['nullable', 'exists:positions,id'],
+            'employment_type' => ['required', 'in:founder,full_time,part_time,contract,intern'],
+            'employment_status' => ['required', 'in:active,inactive,resigned'],
+            'base_salary' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        $employee->update($validated);
+        ActivityLogger::log($request->user()->id, 'update_employee', 'employee', $employee->id, "Memperbarui data karyawan {$employee->employee_code}");
+
+        return redirect()->route('founders.index', ['tab' => 'employees'])->with('success', "Data karyawan {$employee->employee_code} diperbarui.");
+    }
+
     public function storeDepartment(Request $request): RedirectResponse
     {
         $validated = $request->validate([
@@ -283,6 +298,23 @@ class FounderController extends Controller
         ActivityLogger::log($request->user()->id, 'update_payroll_status', 'payroll', $payroll->id, "Mengubah status payroll #{$payroll->id} menjadi {$validated['status']}");
 
         return redirect()->route('founders.index', ['tab' => 'payroll'])->with('success', 'Status periode payroll diperbarui.');
+    }
+
+    public function updatePayrollDetail(Request $request, PayrollDetail $payrollDetail, PayrollService $payrollService): RedirectResponse
+    {
+        $validated = $request->validate([
+            'base_salary' => ['required', 'numeric', 'min:0'],
+            'bonus' => ['nullable', 'numeric', 'min:0'],
+            'deduction' => ['nullable', 'numeric', 'min:0'],
+            'notes' => ['nullable', 'string', 'max:255'],
+        ]);
+
+        try {
+            $payrollService->updatePayrollDetail($payrollDetail, $validated, (int) $request->user()->id);
+            return redirect()->route('founders.index', ['tab' => 'payroll'])->with('success', 'Komponen slip gaji berhasil diperbarui.');
+        } catch (RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function payPayrollDetail(Request $request, PayrollDetail $payrollDetail, PayrollService $payrollService): RedirectResponse

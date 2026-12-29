@@ -24,7 +24,9 @@
                 'budget' => (float) $p->budget,
                 'start_date' => $p->start_date?->format('d M Y') ?? '-',
                 'deadline' => $p->deadline?->format('d M Y') ?? '-',
-                'description' => $p->description ?: 'Belum ada deskripsi proyek.',
+                'deadline_raw' => $p->deadline?->format('Y-m-d') ?? '',
+                'description' => $p->description ?: '',
+                'update_url' => route('projects.update', $p),
                 'status_url' => route('projects.status', $p),
                 'task_store_url' => route('projects.tasks.store', $p),
                 'tasks' => $p->tasks->map(fn ($t) => [
@@ -45,6 +47,8 @@
     <div
         x-data="{
             showCreate: {{ $errors->has('client_id') || $errors->has('name') ? 'true' : 'false' }},
+            editProjModal: false,
+            editTaskModal: false, editTaskUrl: '', editTaskTitle: '', editTaskPriority: 'medium', editTaskStatus: 'todo', editTaskDue: '',
             memberModal: false, memberProjUrl: '',
             taskModal: false, taskProjUrl: '',
             commentModal: false, commentTaskUrl: '',
@@ -210,6 +214,7 @@
                                         <p class="text-[11px] font-semibold text-[#735e46] uppercase tabular-nums dark:text-[#a18c72]" x-text="selected.code"></p>
                                         <h2 class="font-heading mt-0.5 text-base font-semibold text-[#171717] dark:text-[#f2efe8]" x-text="selected.name"></h2>
                                     </div>
+                                    <button type="button" @click="editProjModal = true" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Ubah</button>
                                     <button type="button" @click="drawerOpen = false" class="inline-flex min-h-[36px] items-center rounded-[4px] border border-[#857a69] px-2.5 text-xs font-semibold text-[#171717] xl:hidden dark:border-[#8b877e] dark:text-[#f2efe8]">Tutup</button>
                                 </div>
 
@@ -306,15 +311,26 @@
                                         <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $t->project?->name ?? '-' }}</td>
                                         <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $t->assignee?->user?->full_name ?? '-' }}</td>
                                         <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $t->due_date?->format('d M Y') ?? '-' }}</td>
-                                        <td class="px-4 py-3 text-right">
-                                            <form action="{{ route('tasks.status', $t) }}" method="POST" class="inline-block">
-                                                @csrf @method('PATCH')
-                                                <select name="status" onchange="this.form.submit()" aria-label="Status tugas {{ $t->title }}" class="min-h-[32px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-2 text-[11px] dark:border-[#8b877e] dark:bg-[#171717]">
-                                                    @foreach (['todo', 'in_progress', 'review', 'done', 'blocked'] as $st)
-                                                        <option value="{{ $st }}" @selected($t->status === $st)>{{ str_replace('_', ' ', ucfirst($st)) }}</option>
-                                                    @endforeach
-                                                </select>
-                                            </form>
+                                        <td class="px-4 py-3 text-right whitespace-nowrap">
+                                            <div class="inline-flex items-center gap-1.5">
+                                                <form action="{{ route('tasks.status', $t) }}" method="POST" class="inline-block">
+                                                    @csrf @method('PATCH')
+                                                    <select name="status" onchange="this.form.submit()" aria-label="Status tugas {{ $t->title }}" class="min-h-[32px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-2 text-[11px] dark:border-[#8b877e] dark:bg-[#171717]">
+                                                        @foreach (['todo', 'in_progress', 'review', 'done', 'blocked'] as $st)
+                                                            <option value="{{ $st }}" @selected($t->status === $st)>{{ str_replace('_', ' ', ucfirst($st)) }}</option>
+                                                        @endforeach
+                                                    </select>
+                                                </form>
+                                                <button
+                                                    type="button"
+                                                    @click="editTaskUrl = '{{ route('tasks.update', $t) }}'; editTaskTitle = '{{ addslashes($t->title) }}'; editTaskPriority = '{{ $t->priority }}'; editTaskStatus = '{{ $t->status }}'; editTaskDue = '{{ $t->due_date?->format('Y-m-d') ?? '' }}'; editTaskModal = true"
+                                                    class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2 text-[11px] font-semibold dark:border-[#8b877e]"
+                                                >Ubah</button>
+                                                <form action="{{ route('tasks.destroy', $t) }}" method="POST" onsubmit="return confirm('Hapus tugas ini?');" class="inline-block">
+                                                    @csrf @method('DELETE')
+                                                    <button type="submit" class="min-h-[32px] rounded-[4px] border border-[#a63228] px-2 text-[11px] font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">Hapus</button>
+                                                </form>
+                                            </div>
                                         </td>
                                     </tr>
                                 @endforeach
@@ -414,10 +430,43 @@
             </div>
         @endif
 
-        {{-- Modals --}}
+        {{-- Modals (with dynamic Project / Task selectors - Audit Fix #1) --}}
+        <x-editorial-modal show="editProjModal" title="Ubah Detail Proyek">
+            <template x-if="selected">
+                <form :action="selected.update_url" method="POST" class="space-y-4">
+                    @csrf @method('PUT')
+                    <div><label for="ep-name" class="{{ $labelCls }}">Nama Proyek</label><input id="ep-name" name="name" type="text" :value="selected.name" required class="{{ $inputCls }}"></div>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div><label for="ep-pri" class="{{ $labelCls }}">Prioritas</label><select id="ep-pri" name="priority" :value="selected.priority" class="{{ $inputCls }}"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+                        <div><label for="ep-st" class="{{ $labelCls }}">Status</label><select id="ep-st" name="status" :value="selected.status" class="{{ $inputCls }}"><option value="planning">Perencanaan</option><option value="in_progress">Berjalan</option><option value="on_hold">Ditunda</option><option value="review">Review</option><option value="completed">Selesai</option><option value="cancelled">Dibatalkan</option></select></div>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div><label for="ep-dl" class="{{ $labelCls }}">Deadline</label><input id="ep-dl" name="deadline" type="date" :value="selected.deadline_raw" class="{{ $inputCls }}"></div>
+                        <div><label for="ep-bg" class="{{ $labelCls }}">Anggaran (Rp)</label><input id="ep-bg" name="budget" type="number" min="0" step="0.01" :value="selected.budget" class="{{ $inputCls }}"></div>
+                    </div>
+                    <div><label for="ep-desc" class="{{ $labelCls }}">Deskripsi</label><textarea id="ep-desc" name="description" rows="2" class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]" x-text="selected.description"></textarea></div>
+                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Perubahan</button>
+                </form>
+            </template>
+        </x-editorial-modal>
+
+        <x-editorial-modal show="editTaskModal" title="Ubah Tugas">
+            <form :action="editTaskUrl" method="POST" class="space-y-4">
+                @csrf @method('PUT')
+                <div><label for="et-title" class="{{ $labelCls }}">Judul Tugas</label><input id="et-title" name="title" type="text" x-model="editTaskTitle" required class="{{ $inputCls }}"></div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
+                    <div><label for="et-pri" class="{{ $labelCls }}">Prioritas</label><select id="et-pri" name="priority" x-model="editTaskPriority" class="{{ $inputCls }}"><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
+                    <div><label for="et-st" class="{{ $labelCls }}">Status</label><select id="et-st" name="status" x-model="editTaskStatus" class="{{ $inputCls }}"><option value="todo">To do</option><option value="in_progress">Jalan</option><option value="review">Review</option><option value="done">Selesai</option><option value="blocked">Tertahan</option></select></div>
+                    <div><label for="et-due" class="{{ $labelCls }}">Deadline</label><input id="et-due" name="due_date" type="date" x-model="editTaskDue" class="{{ $inputCls }}"></div>
+                </div>
+                <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Tugas</button>
+            </form>
+        </x-editorial-modal>
+
         <x-editorial-modal show="memberModal" title="Tugaskan Anggota Proyek">
             <form :action="memberProjUrl" method="POST" class="space-y-4">
                 @csrf
+                <div><label for="pm-proj" class="{{ $labelCls }}">Proyek</label><select id="pm-proj" @change="memberProjUrl = '{{ url('/proyek') }}/' + $event.target.value + '/anggota'" class="{{ $inputCls }}">@foreach ($allProjects as $op)<option value="{{ $op->id }}">{{ $op->name }} ({{ $op->project_code }})</option>@endforeach</select></div>
                 <div><label for="pm-emp" class="{{ $labelCls }}">Anggota Tim</label><select id="pm-emp" name="employee_id" required class="{{ $inputCls }}">@foreach ($employees as $emp)<option value="{{ $emp->id }}">{{ $emp->user?->full_name ?? $emp->employee_code }}</option>@endforeach</select></div>
                 <div><label for="pm-role" class="{{ $labelCls }}">Peran di Proyek</label><input id="pm-role" name="project_role" type="text" placeholder="Lead Developer" required class="{{ $inputCls }}"></div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Penugasan</button>
@@ -427,6 +476,7 @@
         <x-editorial-modal show="taskModal" title="Tambah Tugas / Subtask">
             <form :action="taskProjUrl" method="POST" class="space-y-4">
                 @csrf
+                <div><label for="tk-proj" class="{{ $labelCls }}">Proyek</label><select id="tk-proj" @change="taskProjUrl = '{{ url('/proyek') }}/' + $event.target.value + '/tugas'" class="{{ $inputCls }}">@foreach ($allProjects as $op)<option value="{{ $op->id }}">{{ $op->name }} ({{ $op->project_code }})</option>@endforeach</select></div>
                 <div><label for="tk-title" class="{{ $labelCls }}">Judul Tugas</label><input id="tk-title" name="title" type="text" required class="{{ $inputCls }}"></div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div><label for="tk-pri" class="{{ $labelCls }}">Prioritas</label><select id="tk-pri" name="priority" class="{{ $inputCls }}"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option><option value="urgent">Urgent</option></select></div>
@@ -443,6 +493,7 @@
         <x-editorial-modal show="commentModal" title="Tambah Komentar Tugas">
             <form :action="commentTaskUrl" method="POST" class="space-y-4">
                 @csrf
+                <div><label for="cm-task" class="{{ $labelCls }}">Pilih Tugas</label><select id="cm-task" @change="commentTaskUrl = '{{ url('/tugas') }}/' + $event.target.value + '/komentar'" class="{{ $inputCls }}">@foreach ($allTasks as $ot)<option value="{{ $ot->id }}">{{ $ot->title }} ({{ $ot->project?->project_code ?? '-' }})</option>@endforeach</select></div>
                 <div><label for="cm-txt" class="{{ $labelCls }}">Komentar</label><textarea id="cm-txt" name="comment" rows="3" required class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></textarea></div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Kirim Komentar</button>
             </form>
@@ -451,6 +502,7 @@
         <x-editorial-modal show="revModal" title="Catat Permintaan Revisi">
             <form :action="revProjUrl" method="POST" class="space-y-4">
                 @csrf
+                <div><label for="rv-proj" class="{{ $labelCls }}">Proyek</label><select id="rv-proj" @change="revProjUrl = '{{ url('/proyek') }}/' + $event.target.value + '/revisi'" class="{{ $inputCls }}">@foreach ($allProjects as $op)<option value="{{ $op->id }}">{{ $op->name }} ({{ $op->project_code }})</option>@endforeach</select></div>
                 <div><label for="rv-desc" class="{{ $labelCls }}">Deskripsi Revisi</label><textarea id="rv-desc" name="description" rows="3" required class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></textarea></div>
                 <div><label for="rv-emp" class="{{ $labelCls }}">Ditangani Oleh</label><select id="rv-emp" name="handled_by_employee_id" class="{{ $inputCls }}"><option value="">-</option>@foreach ($employees as $emp)<option value="{{ $emp->id }}">{{ $emp->user?->full_name ?? $emp->employee_code }}</option>@endforeach</select></div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Revisi</button>
@@ -460,6 +512,7 @@
         <x-editorial-modal show="fileModal" title="Unggah File Dokumentasi Proyek">
             <form :action="fileProjUrl" method="POST" enctype="multipart/form-data" class="space-y-4">
                 @csrf
+                <div><label for="pf-proj" class="{{ $labelCls }}">Proyek</label><select id="pf-proj" @change="fileProjUrl = '{{ url('/proyek') }}/' + $event.target.value + '/file'" class="{{ $inputCls }}">@foreach ($allProjects as $op)<option value="{{ $op->id }}">{{ $op->name }} ({{ $op->project_code }})</option>@endforeach</select></div>
                 <div><label for="pf-cat" class="{{ $labelCls }}">Kategori File</label><select id="pf-cat" name="file_category" class="{{ $inputCls }}"><option value="brief">Brief</option><option value="design">Design</option><option value="source_code">Source Code</option><option value="delivery">Delivery</option><option value="reference">Reference</option><option value="other">Other</option></select></div>
                 <div><label for="pf-file" class="{{ $labelCls }}">Pilih File (maks 20 MB)</label><input id="pf-file" name="file" type="file" required class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 py-2 text-xs dark:border-[#8b877e] dark:bg-[#171717]"></div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Unggah File</button>
@@ -469,6 +522,7 @@
         <x-editorial-modal show="evalModal" title="Catat Evaluasi Proyek">
             <form :action="evalProjUrl" method="POST" class="space-y-4">
                 @csrf
+                <div><label for="ev-proj" class="{{ $labelCls }}">Proyek</label><select id="ev-proj" @change="evalProjUrl = '{{ url('/proyek') }}/' + $event.target.value + '/evaluasi'" class="{{ $inputCls }}">@foreach ($allProjects as $op)<option value="{{ $op->id }}">{{ $op->name }} ({{ $op->project_code }})</option>@endforeach</select></div>
                 <div><label for="ev-sc" class="{{ $labelCls }}">Skor (0-100)</label><input id="ev-sc" name="score" type="number" min="0" max="100" required class="{{ $inputCls }}"></div>
                 <div><label for="ev-str" class="{{ $labelCls }}">Kekuatan</label><textarea id="ev-str" name="strengths" rows="2" class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></textarea></div>
                 <div><label for="ev-iss" class="{{ $labelCls }}">Kendala</label><textarea id="ev-iss" name="issues" rows="2" class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></textarea></div>

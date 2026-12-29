@@ -6,8 +6,8 @@ use App\Models\Client;
 use App\Models\ClientContact;
 use App\Models\ClientFeedback;
 use App\Models\Communication;
+use App\Models\CompanyProfile;
 use App\Models\Contract;
-use App\Models\Document;
 use App\Models\Project;
 use App\Models\Proposal;
 use App\Models\ProposalItem;
@@ -15,6 +15,8 @@ use App\Models\Service;
 use App\Models\ServicePackage;
 use App\Models\ServiceRequest;
 use App\Services\ActivityLogger;
+use App\Services\NotificationService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -62,8 +64,7 @@ class ClientController extends Controller
             'proposals' => Proposal::with(['client', 'serviceRequest', 'items'])->orderByDesc('issued_at')->orderByDesc('id')->get(),
             'contracts' => Contract::with(['client', 'proposal', 'document'])->orderByDesc('signed_date')->orderByDesc('id')->get(),
             'feedbacks' => ClientFeedback::with(['client', 'project', 'handler'])->orderByDesc('submitted_at')->get(),
-            'projects' => Project::orderBy('name')->get(),
-            'documents' => Document::orderByDesc('created_at')->limit(50)->get(),
+            'projects' => Project::orderBy('name')->get(['id', 'name']),
             'filters' => [
                 'status' => $status,
                 'q' => $search,
@@ -108,6 +109,64 @@ class ClientController extends Controller
         );
 
         return back()->with('success', "Klien {$client->name} berhasil ditambahkan ({$client->client_code}).");
+    }
+
+    public function show(Client $client): JsonResponse
+    {
+        $client->load([
+            'contacts',
+            'projects' => fn ($q) => $q->orderByDesc('id')->limit(10),
+            'invoices' => fn ($q) => $q->orderByDesc('issued_at')->limit(10),
+            'communications' => fn ($q) => $q->orderByDesc('communicated_at')->limit(10),
+        ]);
+
+        return response()->json([
+            'id' => $client->id,
+            'code' => $client->client_code,
+            'name' => $client->name,
+            'company_name' => $client->company_name,
+            'client_type' => $client->client_type,
+            'email' => $client->email,
+            'phone' => $client->phone,
+            'status' => $client->status,
+            'notes' => $client->notes,
+            'contacts' => $client->contacts,
+            'projects' => $client->projects->map(fn ($p) => [
+                'name' => $p->name,
+                'code' => $p->project_code,
+                'status' => $p->status,
+                'progress' => (int) $p->progress_percent,
+                'url' => route('projects.index', ['selected' => $p->id]),
+            ]),
+            'invoices' => $client->invoices->map(fn ($i) => [
+                'number' => $i->invoice_number,
+                'total' => (float) $i->total,
+                'status' => $i->status,
+            ]),
+            'communications' => $client->communications->map(fn ($cm) => [
+                'subject' => $cm->subject ?: ucfirst($cm->channel),
+                'channel' => $cm->channel,
+                'date' => $cm->communicated_at?->format('d M Y'),
+            ]),
+        ]);
+    }
+
+    public function update(Request $request, Client $client): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'client_type' => ['required', 'in:individual,company,organization'],
+            'company_name' => ['nullable', 'string', 'max:160'],
+            'email' => ['nullable', 'email', 'max:190'],
+            'phone' => ['nullable', 'string', 'max:30'],
+            'status' => ['required', 'in:prospect,active,inactive,archived'],
+            'notes' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $client->update($validated);
+        ActivityLogger::log($request->user()->id, 'update_client', 'client', $client->id, "Memperbarui data klien {$client->client_code}");
+
+        return redirect()->route('clients.index', ['tab' => 'clients'])->with('success', "Data klien {$client->name} diperbarui.");
     }
 
     public function storeContact(Request $request): RedirectResponse
@@ -226,9 +285,13 @@ class ClientController extends Controller
             'title' => ['required', 'string', 'max:180'],
             'issued_at' => ['required', 'date'],
             'valid_until' => ['nullable', 'date'],
-            'item_description' => ['required', 'string', 'max:255'],
-            'quantity' => ['required', 'numeric', 'gt:0'],
-            'unit_price' => ['required', 'numeric', 'min:0'],
+            'item_description' => ['nullable', 'string', 'max:255'],
+            'quantity' => ['nullable', 'numeric', 'gt:0'],
+            'unit_price' => ['nullable', 'numeric', 'min:0'],
+            'items' => ['nullable', 'array'],
+            'items.*.description' => ['required_with:items', 'string', 'max:255'],
+            'items.*.quantity' => ['required_with:items', 'numeric', 'gt:0'],
+            'items.*.unit_price' => ['required_with:items', 'numeric', 'min:0'],
             'discount' => ['nullable', 'numeric', 'min:0'],
             'apply_tax' => ['nullable', 'boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
@@ -242,9 +305,24 @@ class ClientController extends Controller
                 $number = sprintf('PRP-%s-%03d', now()->format('Y'), $seq);
             }
 
-            $qty = (float) $validated['quantity'];
-            $unit = (float) $validated['unit_price'];
-            $subtotal = round($qty * $unit, 2);
+            $items = [];
+            if (! empty($validated['items']) && is_array($validated['items'])) {
+                foreach ($validated['items'] as $row) {
+                    $desc = trim((string) ($row['description'] ?? ''));
+                    $q = max(0.01, (float) ($row['quantity'] ?? 1));
+                    $u = max(0, (float) ($row['unit_price'] ?? 0));
+                    if ($desc !== '') {
+                        $items[] = ['description' => $desc, 'quantity' => $q, 'unit_price' => $u, 'line_total' => round($q * $u, 2)];
+                    }
+                }
+            }
+            if (empty($items)) {
+                $qty = max(0.01, (float) ($validated['quantity'] ?? 1));
+                $unit = max(0, (float) ($validated['unit_price'] ?? 0));
+                $items[] = ['description' => trim((string) ($validated['item_description'] ?? 'Layanan digital')), 'quantity' => $qty, 'unit_price' => $unit, 'line_total' => round($qty * $unit, 2)];
+            }
+
+            $subtotal = round(array_sum(array_column($items, 'line_total')), 2);
             $discount = max(0, min($subtotal, (float) ($validated['discount'] ?? 0)));
             $tax = ! empty($validated['apply_tax']) ? round(($subtotal - $discount) * 0.11, 2) : 0;
             $total = round($subtotal - $discount + $tax, 2);
@@ -264,13 +342,15 @@ class ClientController extends Controller
                 'notes' => $validated['notes'] ?? null,
             ]);
 
-            ProposalItem::create([
-                'proposal_id' => $proposal->id,
-                'description' => $validated['item_description'],
-                'quantity' => $qty,
-                'unit_price' => $unit,
-                'line_total' => $subtotal,
-            ]);
+            foreach ($items as $item) {
+                ProposalItem::create([
+                    'proposal_id' => $proposal->id,
+                    'description' => $item['description'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $item['unit_price'],
+                    'line_total' => $item['line_total'],
+                ]);
+            }
 
             return $proposal;
         });
@@ -278,6 +358,15 @@ class ClientController extends Controller
         ActivityLogger::log($request->user()->id, 'create_proposal', 'proposal', $proposal->id, "Membuat proposal {$proposal->proposal_number}");
 
         return redirect()->route('clients.index', ['tab' => 'proposals'])->with('success', "Proposal {$proposal->proposal_number} berhasil dibuat.");
+    }
+
+    public function printProposal(Proposal $proposal): View
+    {
+        $proposal->load(['client', 'items']);
+        return view('clients.proposal-print', [
+            'proposal' => $proposal,
+            'profile' => CompanyProfile::first(),
+        ]);
     }
 
     public function updateProposalStatus(Request $request, Proposal $proposal): RedirectResponse
@@ -339,6 +428,17 @@ class ClientController extends Controller
         ]);
 
         ActivityLogger::log($request->user()->id, 'create_client_feedback', 'client_feedback', $fb->id, "Mencatat {$fb->feedback_type}: {$fb->subject}");
+
+        if ($fb->feedback_type === 'complaint') {
+            NotificationService::notifyFounders(
+                'Komplain Klien Baru',
+                "Komplain: {$fb->subject}",
+                'feedback',
+                'client_feedback',
+                $fb->id,
+                $request->user()->id
+            );
+        }
 
         return redirect()->route('clients.index', ['tab' => 'feedback'])->with('success', 'Feedback klien berhasil dicatat.');
     }

@@ -99,4 +99,47 @@ class BrandController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
+
+    public function updateAsset(Request $request, BrandAsset $brandAsset): RedirectResponse
+    {
+        $roleName = (string) ($request->user()?->role?->name ?? '');
+        if (! in_array($roleName, ['super_admin', 'founder', 'admin'], true)) {
+            abort(403, 'Anda tidak memiliki izin mengubah aset brand.');
+        }
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:160'],
+            'asset_type' => ['required', 'in:logo,color_palette,typography,guideline,template,graphic,other'],
+            'value_text' => ['nullable', 'string', 'max:2000'],
+            'version' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $brandAsset->update($validated);
+        ActivityLogger::log($request->user()->id, 'update_brand_asset', 'brand_asset', $brandAsset->id, "Memperbarui aset brand: {$brandAsset->name}");
+
+        return back()->with('success', "Aset brand '{$brandAsset->name}' diperbarui.");
+    }
+
+    public function destroyAsset(Request $request, BrandAsset $brandAsset): RedirectResponse
+    {
+        $roleName = (string) ($request->user()?->role?->name ?? '');
+        if (! in_array($roleName, ['super_admin', 'founder', 'admin'], true)) {
+            abort(403, 'Anda tidak memiliki izin menghapus aset brand.');
+        }
+
+        $storageRoot = realpath(storage_path('brand_assets'));
+        $fullPath = $brandAsset->file_path ? realpath(base_path(ltrim((string) $brandAsset->file_path, '/\\'))) : null;
+        $name = $brandAsset->name;
+        $id = $brandAsset->id;
+
+        $brandAsset->delete();
+
+        if ($storageRoot && $fullPath && str_starts_with($fullPath, $storageRoot . DIRECTORY_SEPARATOR) && is_file($fullPath)) {
+            @unlink($fullPath);
+        }
+
+        ActivityLogger::log($request->user()->id, 'delete_brand_asset', 'brand_asset', $id, "Menghapus aset brand: {$name}");
+
+        return back()->with('success', "Aset brand '{$name}' berhasil dihapus.");
+    }
 }

@@ -8,7 +8,7 @@
         $labelCls = 'mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]';
     @endphp
 
-    <div x-data="{ clientModal: false, contactModal: false, commModal: false, reqModal: false, svcModal: false, pkgModal: false, propModal: false, contractModal: false, fbModal: false }">
+    <div x-data="{ clientModal: false, editClientModal: false, editClientUrl: '', editClientName: '', editClientCompany: '', editClientEmail: '', editClientPhone: '', editClientType: 'company', editClientStatus: 'active', detailDrawer: false, detailLoading: false, detailData: null, async openClientDetail(url) { this.detailDrawer = true; this.detailLoading = true; this.detailData = null; try { const r = await fetch(url, { headers: { 'Accept': 'application/json' } }); if (r.ok) this.detailData = await r.json(); } finally { this.detailLoading = false; } }, contactModal: false, commModal: false, reqModal: false, svcModal: false, pkgModal: false, propModal: false, propItems: [{ description: '', quantity: 1, unit_price: '' }], contractModal: false, fbModal: false }">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Relasi &amp; Penjualan</p>
@@ -69,7 +69,8 @@
                                         <th class="px-3 py-2.5">Tipe</th>
                                         <th class="px-3 py-2.5">Kontak</th>
                                         <th class="px-3 py-2.5">Proyek</th>
-                                        <th class="px-4 py-2.5 text-right">Status</th>
+                                        <th class="px-3 py-2.5">Status</th>
+                                        <th class="px-4 py-2.5 text-right">Aksi</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
@@ -82,8 +83,14 @@
                                             <td class="px-3 py-3 text-[#66625b] uppercase dark:text-[#b5b0a6]">{{ $c->client_type }}</td>
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $c->email ?: '-' }}{{ $c->phone ? ' · ' . $c->phone : '' }}</td>
                                             <td class="px-3 py-3 text-[#171717] tabular-nums dark:text-[#f2efe8]">{{ $c->projects_count }}</td>
-                                            <td class="px-4 py-3 text-right">
+                                            <td class="px-3 py-3">
                                                 <span class="rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold uppercase {{ $c->status === 'active' ? 'border-[#2d5e40] text-[#2d5e40] dark:border-[#7cc494] dark:text-[#7cc494]' : 'border-[#857a69] text-[#66625b] dark:border-[#8b877e] dark:text-[#b5b0a6]' }}">{{ $c->status }}</span>
+                                            </td>
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <button type="button" @click="openClientDetail('{{ route('clients.show', $c) }}')" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Detail</button>
+                                                    <button type="button" @click="editClientUrl = '{{ route('clients.update', $c) }}'; editClientName = '{{ addslashes($c->name) }}'; editClientCompany = '{{ addslashes($c->company_name ?? '') }}'; editClientEmail = '{{ addslashes($c->email ?? '') }}'; editClientPhone = '{{ addslashes($c->phone ?? '') }}'; editClientType = '{{ $c->client_type }}'; editClientStatus = '{{ $c->status }}'; editClientModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Ubah</button>
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -244,16 +251,19 @@
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $pr->client?->name ?? '-' }}</td>
                                             <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $pr->issued_at?->format('d M Y') ?? '-' }}</td>
                                             <td class="px-3 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $pr->total, 0, ',', '.') }}</td>
-                                            <td class="px-4 py-3 text-right">
-                                                <form action="{{ route('clients.proposals.status', $pr) }}" method="POST" class="inline-block">
-                                                    @csrf
-                                                    @method('PATCH')
-                                                    <select name="status" onchange="this.form.submit()" aria-label="Status proposal {{ $pr->proposal_number }}" class="min-h-[32px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-2 text-[11px] text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
-                                                        @foreach (['draft', 'sent', 'accepted', 'rejected', 'expired'] as $st)
-                                                            <option value="{{ $st }}" @selected($pr->status === $st)>{{ ucfirst($st) }}</option>
-                                                        @endforeach
-                                                    </select>
-                                                </form>
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <a href="{{ route('clients.proposals.print', $pr) }}" target="_blank" class="inline-flex min-h-[32px] items-center rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Cetak</a>
+                                                    <form action="{{ route('clients.proposals.status', $pr) }}" method="POST" class="inline-block">
+                                                        @csrf
+                                                        @method('PATCH')
+                                                        <select name="status" onchange="this.form.submit()" aria-label="Status proposal {{ $pr->proposal_number }}" class="min-h-[32px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-2 text-[11px] text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                                                            @foreach (['draft', 'sent', 'accepted', 'rejected', 'expired'] as $st)
+                                                                <option value="{{ $st }}" @selected($pr->status === $st)>{{ ucfirst($st) }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </form>
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -325,7 +335,73 @@
             @endif
         </div>
 
+        {{-- Client 360 Detail Slide-Over Drawer --}}
+        <div x-show="detailDrawer" x-cloak @click.self="detailDrawer = false" class="fixed inset-0 z-50 flex justify-end bg-[#171717]/65">
+            <aside class="h-full w-full max-w-md overflow-y-auto border-l border-[#857a69] bg-[#f2efe8] p-6 shadow-xl dark:border-[#8b877e] dark:bg-[#1f1e1c]" aria-label="Detail 360 klien">
+                <div class="mb-4 flex items-center justify-between border-b border-[#c6bbaa] pb-3 dark:border-[#33312e]">
+                    <h2 class="font-heading text-base font-semibold text-[#171717] dark:text-[#f2efe8]">Ringkasan Klien</h2>
+                    <button type="button" @click="detailDrawer = false" class="min-h-[34px] rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold dark:border-[#8b877e]">Tutup</button>
+                </div>
+                <div x-show="detailLoading" class="py-10 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Memuat data klien...</div>
+                <template x-if="!detailLoading && detailData">
+                    <div class="space-y-5 text-xs">
+                        <div>
+                            <p class="text-[11px] font-semibold text-[#735e46] tabular-nums dark:text-[#a18c72]" x-text="detailData.code"></p>
+                            <p class="font-heading text-lg font-medium" x-text="detailData.name"></p>
+                            <p class="text-[#66625b] dark:text-[#b5b0a6]" x-text="(detailData.email || '-') + ' · ' + (detailData.phone || '-')"></p>
+                        </div>
+                        <div class="border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
+                            <p class="mb-2 text-[10px] font-semibold uppercase text-[#66625b] dark:text-[#b5b0a6]">Proyek Terkait</p>
+                            <template x-if="!detailData.projects.length"><p class="text-[#66625b] dark:text-[#b5b0a6]">Belum ada proyek.</p></template>
+                            <ul class="space-y-1.5">
+                                <template x-for="(p, i) in detailData.projects" :key="i">
+                                    <li class="flex justify-between rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] px-3 py-2 dark:border-[#33312e] dark:bg-[#171717]">
+                                        <a :href="p.url" class="font-semibold hover:underline" x-text="p.name"></a>
+                                        <span class="tabular-nums" x-text="p.progress + '%'"></span>
+                                    </li>
+                                </template>
+                            </ul>
+                        </div>
+                        <div class="border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
+                            <p class="mb-2 text-[10px] font-semibold uppercase text-[#66625b] dark:text-[#b5b0a6]">Invoice</p>
+                            <template x-if="!detailData.invoices.length"><p class="text-[#66625b] dark:text-[#b5b0a6]">Belum ada invoice.</p></template>
+                            <ul class="space-y-1.5">
+                                <template x-for="(inv, i) in detailData.invoices" :key="i">
+                                    <li class="flex justify-between"><span class="font-semibold tabular-nums" x-text="inv.number"></span><span class="uppercase" x-text="inv.status"></span></li>
+                                </template>
+                            </ul>
+                        </div>
+                        <div class="border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
+                            <p class="mb-2 text-[10px] font-semibold uppercase text-[#66625b] dark:text-[#b5b0a6]">Komunikasi Terakhir</p>
+                            <template x-if="!detailData.communications.length"><p class="text-[#66625b] dark:text-[#b5b0a6]">Belum ada riwayat komunikasi.</p></template>
+                            <ul class="space-y-1.5">
+                                <template x-for="(cm, i) in detailData.communications" :key="i">
+                                    <li class="flex justify-between"><span x-text="cm.subject"></span><span class="text-[#66625b] tabular-nums dark:text-[#b5b0a6]" x-text="cm.date"></span></li>
+                                </template>
+                            </ul>
+                        </div>
+                    </div>
+                </template>
+            </aside>
+        </div>
+
         {{-- Modals --}}
+        <x-editorial-modal show="editClientModal" title="Ubah Data Klien">
+            <form :action="editClientUrl" method="POST" class="space-y-4">
+                @csrf @method('PUT')
+                <div><label for="ec-name" class="{{ $labelCls }}">Nama Klien</label><input id="ec-name" name="name" type="text" x-model="editClientName" required class="{{ $inputCls }}"></div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label for="ec-type" class="{{ $labelCls }}">Tipe</label><select id="ec-type" name="client_type" x-model="editClientType" class="{{ $inputCls }}"><option value="company">Perusahaan</option><option value="individual">Individu</option><option value="organization">Organisasi</option></select></div>
+                    <div><label for="ec-status" class="{{ $labelCls }}">Status</label><select id="ec-status" name="status" x-model="editClientStatus" class="{{ $inputCls }}"><option value="prospect">Prospect</option><option value="active">Active</option><option value="inactive">Inactive</option><option value="archived">Archived</option></select></div>
+                </div>
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label for="ec-email" class="{{ $labelCls }}">Email</label><input id="ec-email" name="email" type="email" x-model="editClientEmail" class="{{ $inputCls }}"></div>
+                    <div><label for="ec-phone" class="{{ $labelCls }}">Telepon</label><input id="ec-phone" name="phone" type="text" x-model="editClientPhone" class="{{ $inputCls }}"></div>
+                </div>
+                <div><label for="ec-co" class="{{ $labelCls }}">Perusahaan</label><input id="ec-co" name="company_name" type="text" x-model="editClientCompany" class="{{ $inputCls }}"></div>
+                <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Perubahan</button>
+            </form>
+        </x-editorial-modal>
         <x-editorial-modal show="clientModal" title="Tambah Klien Baru" subtitle="Kode CLN dibuat otomatis.">
             <form action="{{ route('clients.store') }}" method="POST" class="space-y-4">
                 @csrf
@@ -417,7 +493,7 @@
             </form>
         </x-editorial-modal>
 
-        <x-editorial-modal show="propModal" title="Buat Proposal Baru" subtitle="Nomor PRP otomatis. PPN 11% opsional.">
+        <x-editorial-modal show="propModal" title="Buat Proposal Baru" subtitle="Mendukung banyak item pekerjaan. Nomor PRP otomatis." maxWidth="max-w-xl">
             <form action="{{ route('clients.proposals.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="pr-client" class="{{ $labelCls }}">Klien</label><select id="pr-client" name="client_id" required class="{{ $inputCls }}">@foreach ($allClients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
@@ -426,13 +502,26 @@
                     <div><label for="pr-issue" class="{{ $labelCls }}">Tgl Terbit</label><input id="pr-issue" name="issued_at" type="date" value="{{ now()->toDateString() }}" required class="{{ $inputCls }}"></div>
                     <div><label for="pr-valid" class="{{ $labelCls }}">Berlaku Hingga</label><input id="pr-valid" name="valid_until" type="date" class="{{ $inputCls }}"></div>
                 </div>
-                <div><label for="pr-item" class="{{ $labelCls }}">Item Pekerjaan</label><input id="pr-item" name="item_description" type="text" required class="{{ $inputCls }}"></div>
-                <div class="grid grid-cols-3 gap-3">
-                    <div><label for="pr-qty" class="{{ $labelCls }}">Qty</label><input id="pr-qty" name="quantity" type="number" step="0.01" min="0.01" value="1" required class="{{ $inputCls }}"></div>
-                    <div><label for="pr-price" class="{{ $labelCls }}">Harga (Rp)</label><input id="pr-price" name="unit_price" type="number" min="0" required class="{{ $inputCls }}"></div>
-                    <div><label for="pr-disc" class="{{ $labelCls }}">Diskon</label><input id="pr-disc" name="discount" type="number" min="0" value="0" class="{{ $inputCls }}"></div>
+
+                <div class="space-y-2 border-t border-[#c6bbaa] pt-3 dark:border-[#33312e]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Daftar Item Proposal</span>
+                        <button type="button" @click="propItems.push({ description: '', quantity: 1, unit_price: '' })" class="text-xs font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">+ Tambah Baris</button>
+                    </div>
+                    <template x-for="(item, idx) in propItems" :key="idx">
+                        <div class="grid grid-cols-12 items-end gap-2">
+                            <div class="col-span-12 sm:col-span-6"><input :name="'items[' + idx + '][description]'" type="text" x-model="item.description" required placeholder="Item pekerjaan" class="{{ $inputCls }}"></div>
+                            <div class="col-span-4 sm:col-span-2"><input :name="'items[' + idx + '][quantity]'" type="number" step="0.01" min="0.01" x-model="item.quantity" required placeholder="Qty" class="{{ $inputCls }}"></div>
+                            <div class="col-span-6 sm:col-span-3"><input :name="'items[' + idx + '][unit_price]'" type="number" min="0" x-model="item.unit_price" required placeholder="Harga" class="{{ $inputCls }}"></div>
+                            <div class="col-span-2 sm:col-span-1"><button type="button" x-show="propItems.length > 1" @click="propItems.splice(idx, 1)" aria-label="Hapus item" class="min-h-[44px] w-full rounded-[4px] border border-[#a63228] text-xs font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">×</button></div>
+                        </div>
+                    </template>
                 </div>
-                <label class="flex items-center gap-2 text-xs text-[#171717] dark:text-[#f2efe8]"><input type="checkbox" name="apply_tax" value="1"> Tambahkan PPN 11%</label>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label for="pr-disc" class="{{ $labelCls }}">Diskon (Rp)</label><input id="pr-disc" name="discount" type="number" min="0" value="0" class="{{ $inputCls }}"></div>
+                    <div class="flex items-end pb-2.5"><label class="flex items-center gap-2 text-xs text-[#171717] dark:text-[#f2efe8]"><input type="checkbox" name="apply_tax" value="1"> Tambahkan PPN 11%</label></div>
+                </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Proposal</button>
             </form>
         </x-editorial-modal>

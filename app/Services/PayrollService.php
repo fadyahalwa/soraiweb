@@ -62,6 +62,39 @@ class PayrollService
         });
     }
 
+    public function updatePayrollDetail(PayrollDetail $detail, array $data, int $userId): PayrollDetail
+    {
+        return DB::transaction(function () use ($detail, $data, $userId) {
+            $locked = PayrollDetail::where('id', $detail->id)->lockForUpdate()->firstOrFail();
+            if ($locked->payments()->exists()) {
+                throw new RuntimeException('Slip gaji yang sudah dibayar tidak dapat diubah.');
+            }
+
+            $base = max(0, round((float) $data['base_salary'], 2));
+            $bonus = max(0, round((float) ($data['bonus'] ?? 0), 2));
+            $deduction = max(0, round((float) ($data['deduction'] ?? 0), 2));
+            $net = max(0, round($base + $bonus - $deduction, 2));
+
+            $locked->update([
+                'base_salary' => $base,
+                'bonus' => $bonus,
+                'deduction' => $deduction,
+                'net_salary' => $net,
+                'notes' => $data['notes'] ?? $locked->notes,
+            ]);
+
+            ActivityLogger::log(
+                $userId,
+                'update_payroll_detail',
+                'payroll_detail',
+                $locked->id,
+                'Memperbarui komponen slip gaji #' . $locked->id . ' (bersih Rp ' . number_format($net, 0, ',', '.') . ')'
+            );
+
+            return $locked;
+        });
+    }
+
     public function payPayrollDetail(PayrollDetail $detail, int $accountId, string $paidAt, int $userId): PayrollPayment
     {
         return DB::transaction(function () use ($detail, $accountId, $paidAt, $userId) {

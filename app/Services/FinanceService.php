@@ -296,9 +296,29 @@ class FinanceService
                 }
             }
 
-            $qty = max(0.01, (float) ($data['quantity'] ?? 1));
-            $unitPrice = max(0, (float) ($data['unit_price'] ?? $data['subtotal'] ?? 0));
-            $subtotal = round($qty * $unitPrice, 2);
+            $items = [];
+            if (! empty($data['items']) && is_array($data['items'])) {
+                foreach ($data['items'] as $row) {
+                    $desc = trim((string) ($row['description'] ?? ''));
+                    $q = max(0.01, (float) ($row['quantity'] ?? 1));
+                    $p = max(0, (float) ($row['unit_price'] ?? 0));
+                    if ($desc !== '') {
+                        $items[] = ['description' => $desc, 'quantity' => $q, 'unit_price' => $p, 'line_total' => round($q * $p, 2)];
+                    }
+                }
+            }
+            if (empty($items)) {
+                $qty = max(0.01, (float) ($data['quantity'] ?? 1));
+                $unitPrice = max(0, (float) ($data['unit_price'] ?? $data['subtotal'] ?? 0));
+                $items[] = [
+                    'description' => trim((string) ($data['item_description'] ?? 'Jasa pengembangan web')),
+                    'quantity' => $qty,
+                    'unit_price' => $unitPrice,
+                    'line_total' => round($qty * $unitPrice, 2),
+                ];
+            }
+
+            $subtotal = round(array_sum(array_column($items, 'line_total')), 2);
             $discount = max(0, min($subtotal, (float) ($data['discount'] ?? 0)));
             $taxRate = ! empty($data['apply_tax']) ? 0.11 : 0.0;
             $taxAmount = round(($subtotal - $discount) * $taxRate, 2);
@@ -318,13 +338,15 @@ class FinanceService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            InvoiceDetail::create([
-                'invoice_id' => $invoice->id,
-                'description' => trim((string) ($data['item_description'] ?? 'Jasa pengembangan web')),
-                'quantity' => $qty,
-                'unit_price' => $unitPrice,
-                'line_total' => $subtotal,
-            ]);
+            foreach ($items as $item) {
+                InvoiceDetail::create([
+                    'invoice_id' => $invoice->id,
+                    'description' => $item['description'],
+                    'quantity' => $item['quantity'],
+                    'unit_price' => $item['unit_price'],
+                    'line_total' => $item['line_total'],
+                ]);
+            }
 
             ActivityLogger::log(
                 $userId,
@@ -334,6 +356,15 @@ class FinanceService
                 "Menerbitkan invoice {$invoice->invoice_number} sebesar Rp " . number_format($total, 0, ',', '.')
             );
 
+            NotificationService::notifyFounders(
+                "Invoice Baru: {$invoice->invoice_number}",
+                'Invoice diterbitkan sebesar Rp ' . number_format($total, 0, ',', '.'),
+                'invoice',
+                'invoice',
+                $invoice->id,
+                $userId
+            );
+
             return $invoice;
         });
     }
@@ -341,6 +372,22 @@ class FinanceService
     public function recordInvoicePayment(Invoice $invoice, array $data, int $userId): Payment
     {
         return DB::transaction(function () use ($invoice, $data, $userId) {
+            $locked = Invoice::where('id', $invoice->id)->lockForUpdate()->first();
+            if (! $locked || in_array($locked->status, ['paid', 'cancelled'], true)) {
+                throw new RuntimeException('Invoice sudah lunas atau dibatalkan.');
+            }
+
+            $paidBefore = (float) $locked->payments()->sum('amount');
+            $remaining = round((float) $locked->total - $paidBefore, 2);
+            $amount = round((float) $data['amount'], 2);
+
+            if ($amount <= 0) {
+                throw new RuntimeException('Nominal pembayaran harus lebih dari 0.');
+            }
+            if ($amount > $remaining + 0.001) {
+                throw new RuntimeException('Nominal melebihi sisa tagihan invoice (Rp ' . number_format(max(0, $remaining), 0, ',', '.') . ').');
+            }
+
             $account = FinancialAccount::where('id', (int) $data['account_id'])->where('is_active', true)->first();
             if (! $account) {
                 throw new RuntimeException('Akun keuangan tidak ditemukan atau tidak aktif.');
@@ -351,7 +398,6 @@ class FinanceService
                 ['description' => 'Pendapatan dari layanan dan proyek website', 'is_active' => true]
             );
 
-            $amount = round((float) $data['amount'], 2);
             $ref = trim((string) ($data['reference_number'] ?? '')) ?: ('PAY-' . now()->format('YmdHis') . '-' . random_int(100, 999));
 
             $tx = Transaction::create([
@@ -361,12 +407,12 @@ class FinanceService
                 'transaction_date' => $data['payment_date'],
                 'transaction_type' => 'income',
                 'amount' => $amount,
-                'description' => "Pembayaran invoice {$invoice->invoice_number}",
+                'description' => "Pembayaran invoice {$locked->invoice_number}",
                 'reference_number' => $ref,
             ]);
 
             $payment = Payment::create([
-                'invoice_id' => $invoice->id,
+                'invoice_id' => $locked->id,
                 'account_id' => $account->id,
                 'transaction_id' => $tx->id,
                 'payment_date' => $data['payment_date'],
@@ -376,16 +422,16 @@ class FinanceService
                 'notes' => $data['notes'] ?? null,
             ]);
 
-            $paidTotal = (float) $invoice->payments()->sum('amount');
-            $newStatus = $paidTotal + 0.001 >= (float) $invoice->total ? 'paid' : 'partial';
-            $invoice->update(['status' => $newStatus]);
+            $paidTotal = (float) $locked->payments()->sum('amount');
+            $newStatus = $paidTotal + 0.001 >= (float) $locked->total ? 'paid' : 'partial';
+            $locked->update(['status' => $newStatus]);
 
-            if ($invoice->project_id) {
+            if ($locked->project_id) {
                 ProjectFinance::create([
-                    'project_id' => $invoice->project_id,
+                    'project_id' => $locked->project_id,
                     'transaction_id' => $tx->id,
                     'finance_role' => 'project_income',
-                    'notes' => "Pembayaran dari {$invoice->invoice_number}",
+                    'notes' => "Pembayaran dari {$locked->invoice_number}",
                 ]);
             }
 
@@ -393,8 +439,8 @@ class FinanceService
                 $userId,
                 'record_invoice_payment',
                 'invoice',
-                $invoice->id,
-                "Mencatat pembayaran invoice {$invoice->invoice_number} ({$newStatus}) sebesar Rp " . number_format($amount, 0, ',', '.')
+                $locked->id,
+                "Mencatat pembayaran invoice {$locked->invoice_number} ({$newStatus}) sebesar Rp " . number_format($amount, 0, ',', '.')
             );
 
             return $payment;
@@ -450,6 +496,22 @@ class FinanceService
     public function recordBillPayment(Bill $bill, array $data, int $userId): BillPayment
     {
         return DB::transaction(function () use ($bill, $data, $userId) {
+            $locked = Bill::where('id', $bill->id)->lockForUpdate()->first();
+            if (! $locked || in_array($locked->status, ['paid', 'cancelled'], true)) {
+                throw new RuntimeException('Tagihan vendor sudah lunas atau dibatalkan.');
+            }
+
+            $paidBefore = (float) $locked->payments()->sum('amount');
+            $remaining = round((float) $locked->total - $paidBefore, 2);
+            $amount = round((float) $data['amount'], 2);
+
+            if ($amount <= 0) {
+                throw new RuntimeException('Nominal pembayaran harus lebih dari 0.');
+            }
+            if ($amount > $remaining + 0.001) {
+                throw new RuntimeException('Nominal melebihi sisa tagihan vendor (Rp ' . number_format(max(0, $remaining), 0, ',', '.') . ').');
+            }
+
             $account = FinancialAccount::where('id', (int) $data['account_id'])->where('is_active', true)->first();
             if (! $account) {
                 throw new RuntimeException('Akun keuangan tidak ditemukan atau tidak aktif.');
@@ -460,7 +522,6 @@ class FinanceService
                 ['description' => 'Pengeluaran operasional perusahaan', 'is_active' => true]
             );
 
-            $amount = round((float) $data['amount'], 2);
             $ref = 'BPL-' . now()->format('YmdHis') . '-' . random_int(100, 999);
 
             $tx = Transaction::create([
@@ -470,12 +531,12 @@ class FinanceService
                 'transaction_date' => $data['paid_at'],
                 'transaction_type' => 'expense',
                 'amount' => $amount,
-                'description' => "Pembayaran tagihan {$bill->bill_number}: {$bill->description}",
+                'description' => "Pembayaran tagihan {$locked->bill_number}: {$locked->description}",
                 'reference_number' => $ref,
             ]);
 
             $payment = BillPayment::create([
-                'bill_id' => $bill->id,
+                'bill_id' => $locked->id,
                 'account_id' => $account->id,
                 'transaction_id' => $tx->id,
                 'paid_at' => $data['paid_at'],
@@ -483,16 +544,16 @@ class FinanceService
                 'payment_method' => $data['payment_method'],
             ]);
 
-            $paidTotal = (float) $bill->payments()->sum('amount');
-            $newStatus = $paidTotal + 0.001 >= (float) $bill->total ? 'paid' : 'partial';
-            $bill->update(['status' => $newStatus]);
+            $paidTotal = (float) $locked->payments()->sum('amount');
+            $newStatus = $paidTotal + 0.001 >= (float) $locked->total ? 'paid' : 'partial';
+            $locked->update(['status' => $newStatus]);
 
-            if ($bill->project_id) {
+            if ($locked->project_id) {
                 ProjectFinance::create([
-                    'project_id' => $bill->project_id,
+                    'project_id' => $locked->project_id,
                     'transaction_id' => $tx->id,
                     'finance_role' => 'project_expense',
-                    'notes' => "Tagihan vendor {$bill->bill_number}",
+                    'notes' => "Tagihan vendor {$locked->bill_number}",
                 ]);
             }
 
@@ -500,11 +561,58 @@ class FinanceService
                 $userId,
                 'record_bill_payment',
                 'bill',
-                $bill->id,
-                "Membayar tagihan {$bill->bill_number} ({$newStatus}) sebesar Rp " . number_format($amount, 0, ',', '.')
+                $locked->id,
+                "Membayar tagihan {$locked->bill_number} ({$newStatus}) sebesar Rp " . number_format($amount, 0, ',', '.')
             );
 
             return $payment;
+        });
+    }
+
+    public function reverseTransaction(Transaction $tx, int $userId): Transaction
+    {
+        return DB::transaction(function () use ($tx, $userId) {
+            $revType = match ($tx->transaction_type) {
+                'income' => 'expense',
+                'expense' => 'income',
+                'equity' => 'expense',
+                default => 'transfer',
+            };
+
+            $accountId = $tx->transaction_type === 'transfer' && $tx->counter_account_id
+                ? (int) $tx->counter_account_id
+                : (int) $tx->account_id;
+            $counterAccountId = $tx->transaction_type === 'transfer'
+                ? (int) $tx->account_id
+                : null;
+
+            $category = TransactionCategory::firstOrCreate(
+                ['name' => 'Koreksi Jurnal', 'transaction_type' => $revType],
+                ['description' => 'Ayat jurnal pembalik / koreksi', 'is_active' => true]
+            );
+
+            $ref = 'REV-' . now()->format('YmdHis') . '-' . random_int(100, 999);
+            $reversal = Transaction::create([
+                'account_id' => $accountId,
+                'category_id' => $category->id,
+                'created_by' => $userId,
+                'transaction_date' => now()->toDateString(),
+                'transaction_type' => $revType,
+                'amount' => $tx->amount,
+                'description' => 'Koreksi atas ' . ($tx->reference_number ?: ('#' . $tx->id)) . ': ' . mb_substr($tx->description, 0, 140),
+                'reference_number' => $ref,
+                'counter_account_id' => $counterAccountId,
+            ]);
+
+            ActivityLogger::log(
+                $userId,
+                'reverse_transaction',
+                'transaction',
+                $reversal->id,
+                "Membuat jurnal koreksi {$ref} atas transaksi #" . $tx->id
+            );
+
+            return $reversal;
         });
     }
 

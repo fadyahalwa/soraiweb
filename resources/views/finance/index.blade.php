@@ -8,7 +8,7 @@
         $labelCls = 'mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]';
     @endphp
 
-    <div x-data="{ catModal: false, invModal: false, payInvModal: false, payInvUrl: '', payInvLabel: '', payInvMax: 0, vendorModal: false, billModal: false, payBillModal: false, payBillUrl: '', payBillLabel: '', payBillMax: 0, budgetModal: false, assetModal: false, reserveModal: false, capitalModal: false }">
+    <div x-data="{ catModal: false, invModal: false, invItems: [{ description: '', quantity: 1, unit_price: '' }], payInvModal: false, payInvUrl: '', payInvLabel: '', payInvMax: 0, vendorModal: false, billModal: false, payBillModal: false, payBillUrl: '', payBillLabel: '', payBillMax: 0, budgetModal: false, assetModal: false, reserveModal: false, capitalModal: false }">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Buku Besar &amp; Arus Kas</p>
@@ -89,7 +89,8 @@
                                         <th class="px-3 py-2.5">Deskripsi</th>
                                         <th class="px-3 py-2.5">Kategori</th>
                                         <th class="px-3 py-2.5">Akun</th>
-                                        <th class="px-4 py-2.5 text-right">Nominal</th>
+                                        <th class="px-3 py-2.5 text-right">Nominal</th>
+                                        <th class="px-4 py-2.5 text-right">Koreksi</th>
                                     </tr>
                                 </thead>
                                 <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
@@ -110,7 +111,17 @@
                                             </td>
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $tx->category?->name ?? '-' }}</td>
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $tx->account?->name ?? '-' }}{{ $tx->counterAccount ? ' -> ' . $tx->counterAccount->name : '' }}</td>
-                                            <td class="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums {{ $cls }}">{{ $sign }} Rp {{ number_format((float) $tx->amount, 0, ',', '.') }}</td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums {{ $cls }}">{{ $sign }} Rp {{ number_format((float) $tx->amount, 0, ',', '.') }}</td>
+                                            <td class="whitespace-nowrap px-4 py-3 text-right">
+                                                @if (!str_starts_with((string) $tx->reference_number, 'REV-'))
+                                                    <form action="{{ route('finance.transactions.reverse', $tx) }}" method="POST" onsubmit="return confirm('Buat ayat jurnal pembalik/koreksi untuk transaksi ini?');" class="inline-block">
+                                                        @csrf
+                                                        <button type="submit" class="min-h-[30px] rounded-[4px] border border-[#857a69] px-2 text-[10px] font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Koreksi</button>
+                                                    </form>
+                                                @else
+                                                    <span class="text-[10px] text-[#66625b] dark:text-[#b5b0a6]">Pembalik</span>
+                                                @endif
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -167,18 +178,27 @@
                                             <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $inv->due_date?->format('d M Y') ?? '-' }}</td>
                                             <td class="px-3 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $inv->total, 0, ',', '.') }}</td>
                                             <td class="px-3 py-3 text-right text-[#2d5e40] tabular-nums dark:text-[#7cc494]">Rp {{ number_format($paid, 0, ',', '.') }}</td>
-                                            <td class="px-4 py-3 text-right">
-                                                @if ($inv->status !== 'paid' && $remaining > 0)
-                                                    <button
-                                                        type="button"
-                                                        @click="payInvUrl = '{{ route('finance.invoices.pay', $inv) }}'; payInvLabel = '{{ $inv->invoice_number }}'; payInvMax = {{ $remaining }}; payInvModal = true"
-                                                        class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]"
-                                                    >
-                                                        Catat Bayar
-                                                    </button>
-                                                @else
-                                                    <span class="rounded-[2px] border border-[#2d5e40] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#2d5e40] dark:border-[#7cc494] dark:text-[#7cc494]">{{ $inv->status }}</span>
-                                                @endif
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                <div class="inline-flex items-center gap-1.5">
+                                                    <a href="{{ route('finance.invoices.print', $inv) }}" target="_blank" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Cetak</a>
+                                                    @if ($inv->status !== 'paid' && $inv->status !== 'cancelled' && $remaining > 0)
+                                                        <button
+                                                            type="button"
+                                                            @click="payInvUrl = '{{ route('finance.invoices.pay', $inv) }}'; payInvLabel = '{{ $inv->invoice_number }}'; payInvMax = {{ $remaining }}; payInvModal = true"
+                                                            class="inline-flex min-h-[34px] items-center rounded-[4px] bg-[#171717] px-2.5 text-[11px] font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]"
+                                                        >
+                                                            Bayar
+                                                        </button>
+                                                        @if ($paid <= 0)
+                                                            <form action="{{ route('finance.invoices.cancel', $inv) }}" method="POST" onsubmit="return confirm('Batalkan invoice ini?');" class="inline-block">
+                                                                @csrf @method('PATCH')
+                                                                <button type="submit" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#a63228] px-2 text-[11px] font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">Batal</button>
+                                                            </form>
+                                                        @endif
+                                                    @else
+                                                        <span class="rounded-[2px] border border-[#2d5e40] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#2d5e40] dark:border-[#7cc494] dark:text-[#7cc494]">{{ $inv->status }}</span>
+                                                    @endif
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -237,15 +257,23 @@
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $b->vendor?->name ?? 'Vendor umum' }}</td>
                                             <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $b->due_date?->format('d M Y') ?? '-' }}</td>
                                             <td class="px-3 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $b->total, 0, ',', '.') }}</td>
-                                            <td class="px-4 py-3 text-right">
-                                                @if ($b->status !== 'paid' && $bRem > 0)
-                                                    <button
-                                                        type="button"
-                                                        @click="payBillUrl = '{{ route('finance.bills.pay', $b) }}'; payBillLabel = '{{ $b->bill_number }}'; payBillMax = {{ $bRem }}; payBillModal = true"
-                                                        class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]"
-                                                    >
-                                                        Bayar
-                                                    </button>
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                @if ($b->status !== 'paid' && $b->status !== 'cancelled' && $bRem > 0)
+                                                    <div class="inline-flex items-center gap-1.5">
+                                                        <button
+                                                            type="button"
+                                                            @click="payBillUrl = '{{ route('finance.bills.pay', $b) }}'; payBillLabel = '{{ $b->bill_number }}'; payBillMax = {{ $bRem }}; payBillModal = true"
+                                                            class="inline-flex min-h-[34px] items-center rounded-[4px] bg-[#171717] px-2.5 text-[11px] font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]"
+                                                        >
+                                                            Bayar
+                                                        </button>
+                                                        @if ($bPaid <= 0)
+                                                            <form action="{{ route('finance.bills.cancel', $b) }}" method="POST" onsubmit="return confirm('Batalkan tagihan ini?');" class="inline-block">
+                                                                @csrf @method('PATCH')
+                                                                <button type="submit" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#a63228] px-2 text-[11px] font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">Batal</button>
+                                                            </form>
+                                                        @endif
+                                                    </div>
                                                 @else
                                                     <span class="rounded-[2px] border border-[#2d5e40] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#2d5e40] dark:border-[#7cc494] dark:text-[#7cc494]">{{ $b->status }}</span>
                                                 @endif
@@ -265,15 +293,31 @@
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
                                 <thead class="border-b border-[#c6bbaa] bg-[#f2efe8]/70 text-[10px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:border-[#33312e] dark:bg-[#171717] dark:text-[#b5b0a6]">
-                                    <tr><th class="px-4 py-2.5">Nama Anggaran</th><th class="px-3 py-2.5">Tipe</th><th class="px-3 py-2.5">Periode</th><th class="px-4 py-2.5 text-right">Alokasi</th></tr>
+                                    <tr><th class="px-4 py-2.5">Nama Anggaran</th><th class="px-3 py-2.5">Periode</th><th class="px-3 py-2.5 text-right">Pagu</th><th class="px-3 py-2.5 text-right">Realisasi</th><th class="px-3 py-2.5 text-right">Sisa</th><th class="px-4 py-2.5">Pemakaian</th></tr>
                                 </thead>
                                 <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
                                     @foreach ($budgets as $bg)
+                                        @php
+                                            $pct = (int) ($bg->usage_percent ?? 0);
+                                            $over = ($bg->remaining_amount ?? 0) < 0;
+                                        @endphp
                                         <tr>
-                                            <td class="px-4 py-3 font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $bg->name }}</td>
-                                            <td class="px-3 py-3 uppercase text-[#66625b] dark:text-[#b5b0a6]">{{ $bg->budget_type }}</td>
-                                            <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $bg->period_start?->format('d M Y') }} - {{ $bg->period_end?->format('d M Y') }}</td>
-                                            <td class="px-4 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $bg->amount, 0, ',', '.') }}</td>
+                                            <td class="px-4 py-3">
+                                                <p class="font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $bg->name }}</p>
+                                                <p class="text-[10px] uppercase text-[#66625b] dark:text-[#b5b0a6]">{{ $bg->budget_type }}{{ $bg->category ? ' · ' . $bg->category->name : '' }}</p>
+                                            </td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $bg->period_start?->format('d M Y') }} - {{ $bg->period_end?->format('d M Y') }}</td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $bg->amount, 0, ',', '.') }}</td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-right tabular-nums text-[#a63228] dark:text-[#f28b82]">Rp {{ number_format((float) ($bg->spent_amount ?? 0), 0, ',', '.') }}</td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums {{ $over ? 'text-[#a63228] dark:text-[#f28b82]' : 'text-[#2d5e40] dark:text-[#7cc494]' }}">Rp {{ number_format((float) ($bg->remaining_amount ?? $bg->amount), 0, ',', '.') }}</td>
+                                            <td class="w-32 px-4 py-3">
+                                                <div class="flex items-center gap-2">
+                                                    <div class="h-1.5 flex-1 overflow-hidden rounded-[2px] bg-[#c6bbaa]/70 dark:bg-[#33312e]">
+                                                        <div class="h-full {{ $over ? 'bg-[#a63228] dark:bg-[#f28b82]' : 'bg-[#171717] dark:bg-[#a18c72]' }}" style="width: {{ $pct }}%"></div>
+                                                    </div>
+                                                    <span class="w-8 text-right text-[11px] tabular-nums">{{ $pct }}%</span>
+                                                </div>
+                                            </td>
                                         </tr>
                                     @endforeach
                                 </tbody>
@@ -414,7 +458,7 @@
             </form>
         </x-editorial-modal>
 
-        <x-editorial-modal show="invModal" title="Buat Invoice Baru" subtitle="Nomor INV otomatis jika dikosongkan.">
+        <x-editorial-modal show="invModal" title="Buat Invoice Baru" subtitle="Mendukung banyak item pekerjaan. Nomor INV otomatis jika dikosongkan." maxWidth="max-w-xl">
             <form action="{{ route('finance.invoices.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -425,13 +469,34 @@
                     <div><label for="inv-date" class="{{ $labelCls }}">Tgl Terbit</label><input id="inv-date" name="issued_at" type="date" value="{{ now()->toDateString() }}" required class="{{ $inputCls }}"></div>
                     <div><label for="inv-due" class="{{ $labelCls }}">Jatuh Tempo</label><input id="inv-due" name="due_date" type="date" value="{{ now()->addDays(14)->toDateString() }}" class="{{ $inputCls }}"></div>
                 </div>
-                <div><label for="inv-desc" class="{{ $labelCls }}">Deskripsi Item</label><input id="inv-desc" name="item_description" type="text" required class="{{ $inputCls }}"></div>
-                <div class="grid grid-cols-3 gap-3">
-                    <div><label for="inv-qty" class="{{ $labelCls }}">Qty</label><input id="inv-qty" name="quantity" type="number" step="0.01" min="0.01" value="1" required class="{{ $inputCls }}"></div>
-                    <div><label for="inv-price" class="{{ $labelCls }}">Harga (Rp)</label><input id="inv-price" name="unit_price" type="number" min="0" required class="{{ $inputCls }}"></div>
-                    <div><label for="inv-disc" class="{{ $labelCls }}">Diskon</label><input id="inv-disc" name="discount" type="number" min="0" value="0" class="{{ $inputCls }}"></div>
+
+                <div class="space-y-2 border-t border-[#c6bbaa] pt-3 dark:border-[#33312e]">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Daftar Item Invoice</span>
+                        <button type="button" @click="invItems.push({ description: '', quantity: 1, unit_price: '' })" class="text-xs font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">+ Tambah Baris</button>
+                    </div>
+                    <template x-for="(item, idx) in invItems" :key="idx">
+                        <div class="grid grid-cols-12 items-end gap-2">
+                            <div class="col-span-12 sm:col-span-6">
+                                <input :name="'items[' + idx + '][description]'" type="text" x-model="item.description" required placeholder="Deskripsi item" class="{{ $inputCls }}">
+                            </div>
+                            <div class="col-span-4 sm:col-span-2">
+                                <input :name="'items[' + idx + '][quantity]'" type="number" step="0.01" min="0.01" x-model="item.quantity" required placeholder="Qty" class="{{ $inputCls }}">
+                            </div>
+                            <div class="col-span-6 sm:col-span-3">
+                                <input :name="'items[' + idx + '][unit_price]'" type="number" min="0" x-model="item.unit_price" required placeholder="Harga" class="{{ $inputCls }}">
+                            </div>
+                            <div class="col-span-2 sm:col-span-1">
+                                <button type="button" x-show="invItems.length > 1" @click="invItems.splice(idx, 1)" aria-label="Hapus item" class="min-h-[44px] w-full rounded-[4px] border border-[#a63228] text-xs font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">×</button>
+                            </div>
+                        </div>
+                    </template>
                 </div>
-                <label class="flex items-center gap-2 text-xs text-[#171717] dark:text-[#f2efe8]"><input type="checkbox" name="apply_tax" value="1"> Tambahkan PPN 11%</label>
+
+                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div><label for="inv-disc" class="{{ $labelCls }}">Diskon (Rp)</label><input id="inv-disc" name="discount" type="number" min="0" value="0" class="{{ $inputCls }}"></div>
+                    <div class="flex items-end pb-2.5"><label class="flex items-center gap-2 text-xs text-[#171717] dark:text-[#f2efe8]"><input type="checkbox" name="apply_tax" value="1"> Tambahkan PPN 11%</label></div>
+                </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Terbitkan Invoice</button>
             </form>
         </x-editorial-modal>

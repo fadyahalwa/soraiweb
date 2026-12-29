@@ -5,15 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'Dashboard') | Soraistudio Internal</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://api.fontshare.com" crossorigin>
-    <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600&display=swap" media="print" onload="this.media='all'">
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
-    <noscript>
-        <link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=general-sans@500,600&display=swap">
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700&display=swap">
-    </noscript>
+    <link rel="preload" href="{{ asset('fonts/general-sans-500.woff2') }}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="{{ asset('fonts/manrope-normal-400.woff2') }}" as="font" type="font/woff2" crossorigin>
     <script>
         (function () {
             try {
@@ -30,6 +23,7 @@
 @php
     $user = auth()->user();
     $isFounder = $user?->isFounder() ?? false;
+    $canAccessFinance = $user?->hasFinanceAccess() ?? false;
     $avatarUrl = $user?->avatarUrl();
     $ownership = $user?->ownershipPercent();
     $brandLabel = $navCompanyProfile?->brand_name ?: 'SORAIWEB';
@@ -51,7 +45,7 @@
             'route' => route('finance.index'),
             'active' => request()->routeIs('finance.*'),
             'icon' => 'wallet',
-            'show' => true,
+            'show' => $canAccessFinance,
             'subs' => [
                 ['label' => 'Ringkasan', 'url' => route('finance.index', ['tab' => 'summary']), 'tab' => 'summary'],
                 ['label' => 'Pemasukan', 'url' => route('finance.index', ['tab' => 'income']), 'tab' => 'income'],
@@ -217,6 +211,7 @@
         searchOpen: false,
         searchLoading: false,
         searchTimer: null,
+        mobileSearchOpen: false,
         txModalOpen: {{ $errors->has('account_id') || $errors->has('amount') || $errors->has('category') ? 'true' : 'false' }},
         txType: '{{ old('type', 'income') }}',
         dark: window.soraiTheme ? window.soraiTheme.isDark() : document.documentElement.classList.contains('dark'),
@@ -443,6 +438,19 @@
                 </div>
 
                 <div class="flex shrink-0 items-center gap-2">
+                    {{-- Mobile Search Toggle --}}
+                    <button
+                        type="button"
+                        @click="mobileSearchOpen = !mobileSearchOpen"
+                        aria-label="Cari"
+                        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] md:hidden dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]"
+                    >
+                        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="11" cy="11" r="7"></circle>
+                            <path d="m20 20-3.5-3.5"></path>
+                        </svg>
+                    </button>
+
                     {{-- Live Global Search --}}
                     <div class="relative hidden w-64 md:block lg:w-72" @click.outside="searchOpen = false">
                         <form action="{{ $searchAction }}" method="GET">
@@ -569,13 +577,15 @@
                         <span class="hidden sm:inline" x-text="dark ? 'Ivory' : 'Obsidian'">Obsidian</span>
                     </button>
 
-                    <button
-                        type="button"
-                        @click="txModalOpen = true"
-                        class="hidden min-h-[40px] items-center rounded-[4px] border border-[#171717] bg-transparent px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] xl:inline-flex dark:border-[#f2efe8] dark:text-[#f2efe8] dark:hover:bg-[#f2efe8] dark:hover:text-[#171717]"
-                    >
-                        + Transaksi
-                    </button>
+                    @if ($canAccessFinance)
+                        <button
+                            type="button"
+                            @click="txModalOpen = true"
+                            class="hidden min-h-[40px] items-center rounded-[4px] border border-[#171717] bg-transparent px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] xl:inline-flex dark:border-[#f2efe8] dark:text-[#f2efe8] dark:hover:bg-[#f2efe8] dark:hover:text-[#171717]"
+                        >
+                            + Transaksi
+                        </button>
+                    @endif
 
                     {{-- Profile Avatar Menu --}}
                     <div class="relative" @click.outside="profileOpen = false">
@@ -626,6 +636,32 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+
+            {{-- Mobile Global Search Dropdown --}}
+            <div x-show="mobileSearchOpen" x-cloak class="border-t border-[#c6bbaa] px-4 py-3 md:hidden dark:border-[#33312e]">
+                <form action="{{ $searchAction }}" method="GET">
+                    <label for="mobile-global-search" class="sr-only">Pencarian global mobile</label>
+                    <input
+                        id="mobile-global-search"
+                        name="q"
+                        type="search"
+                        x-model="searchQuery"
+                        @input="runSearch()"
+                        placeholder="Cari proyek, klien, invoice..."
+                        class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#eae5dc]/60 px-3 text-sm text-[#171717] placeholder:text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8] dark:placeholder:text-[#b5b0a6]"
+                    >
+                </form>
+                <div x-show="searchOpen && searchQuery.trim() !== ''" class="mt-2 divide-y divide-[#c6bbaa] rounded-[4px] border border-[#857a69] bg-[#f2efe8] dark:divide-[#33312e] dark:border-[#8b877e] dark:bg-[#1f1e1c]">
+                    <div x-show="searchLoading" class="px-3 py-3 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Mencari...</div>
+                    <div x-show="!searchLoading && searchResults.length === 0" class="px-3 py-3 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Tidak ada hasil ditemukan.</div>
+                    <template x-for="(item, idx) in searchResults" :key="'m-' + idx">
+                        <a :href="item.url" class="block px-3 py-2.5">
+                            <span class="block truncate text-xs font-semibold text-[#171717] dark:text-[#f2efe8]" x-text="item.label"></span>
+                            <span class="block truncate text-[11px] text-[#66625b] dark:text-[#b5b0a6]" x-text="item.meta"></span>
+                        </a>
+                    </template>
                 </div>
             </div>
         </header>

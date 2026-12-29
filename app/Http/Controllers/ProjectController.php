@@ -13,6 +13,7 @@ use App\Models\ProjectTask;
 use App\Models\Service;
 use App\Models\TaskComment;
 use App\Services\ActivityLogger;
+use App\Services\NotificationService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -129,6 +130,28 @@ class ProjectController extends Controller
             ->with('success', "Proyek {$project->name} berhasil dibuat ({$project->project_code}).");
     }
 
+    public function update(Request $request, Project $project): RedirectResponse
+    {
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:180'],
+            'priority' => ['required', 'in:low,medium,high,urgent'],
+            'status' => ['required', 'in:planning,in_progress,on_hold,review,completed,cancelled'],
+            'deadline' => ['nullable', 'date'],
+            'budget' => ['nullable', 'numeric', 'min:0'],
+            'description' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        if ($validated['status'] === 'completed') {
+            $validated['completed_at'] = $project->completed_at ?? now();
+            $validated['progress_percent'] = 100;
+        }
+
+        $project->update($validated);
+        ActivityLogger::log($request->user()->id, 'update_project', 'project', $project->id, "Memperbarui proyek {$project->project_code}");
+
+        return back()->with('selected_project', $project->id)->with('success', "Proyek {$project->project_code} berhasil diperbarui.");
+    }
+
     public function updateStatus(Request $request, Project $project): RedirectResponse
     {
         $validated = $request->validate([
@@ -209,6 +232,20 @@ class ProjectController extends Controller
 
         $this->recalculateProgress($project);
 
+        if (! empty($validated['assigned_to'])) {
+            $assigneeUserId = Employee::where('id', (int) $validated['assigned_to'])->value('user_id');
+            if ($assigneeUserId && (int) $assigneeUserId !== (int) $request->user()->id) {
+                NotificationService::notify(
+                    (int) $assigneeUserId,
+                    'Tugas Baru Ditugaskan',
+                    "Anda ditugaskan pada '{$task->title}' ({$project->project_code}).",
+                    'task',
+                    'project_task',
+                    $task->id
+                );
+            }
+        }
+
         ActivityLogger::log(
             $request->user()->id,
             'create_task',
@@ -220,6 +257,44 @@ class ProjectController extends Controller
         return back()
             ->with('selected_project', $project->id)
             ->with('success', "Tugas '{$task->title}' ditambahkan ke {$project->project_code}.");
+    }
+
+    public function updateTask(Request $request, ProjectTask $task): RedirectResponse
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'priority' => ['required', 'in:low,medium,high,urgent'],
+            'status' => ['required', 'in:todo,in_progress,review,done,blocked'],
+            'due_date' => ['nullable', 'date'],
+            'assigned_to' => ['nullable', 'exists:employees,id'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+
+        $validated['completed_at'] = $validated['status'] === 'done' ? ($task->completed_at ?? now()) : null;
+        $task->update($validated);
+        if ($task->project) {
+            $this->recalculateProgress($task->project);
+        }
+
+        ActivityLogger::log($request->user()->id, 'update_task', 'project_task', $task->id, "Memperbarui tugas '{$task->title}'");
+
+        return back()->with('selected_project', $task->project_id)->with('success', "Tugas '{$task->title}' diperbarui.");
+    }
+
+    public function destroyTask(Request $request, ProjectTask $task): RedirectResponse
+    {
+        $project = $task->project;
+        $title = $task->title;
+        $id = $task->id;
+        $task->delete();
+
+        if ($project) {
+            $this->recalculateProgress($project);
+        }
+
+        ActivityLogger::log($request->user()->id, 'delete_task', 'project_task', $id, "Menghapus tugas '{$title}'");
+
+        return back()->with('success', "Tugas '{$title}' dihapus.");
     }
 
     public function updateTaskStatus(Request $request, ProjectTask $task): RedirectResponse
@@ -367,8 +442,21 @@ class ProjectController extends Controller
         return redirect()->route('projects.index', ['tab' => 'files'])->with('success', "File '{$originalName}' berhasil diunggah.");
     }
 
-    public function downloadFile(ProjectFile $projectFile): BinaryFileResponse
+    public function downloadFile(Request $request, ProjectFile $projectFile): BinaryFileResponse
     {
+        $user = $request->user();
+        $canDownload = $user?->hasFinanceAccess();
+        if (! $canDownload) {
+            $employeeId = $user?->employee?->id;
+            $canDownload = $employeeId && DB::table('project_members')
+                ->where('project_id', $projectFile->project_id)
+                ->where('employee_id', $employeeId)
+                ->exists();
+        }
+        if (! $canDownload) {
+            abort(403, 'Anda tidak memiliki akses ke file proyek ini.');
+        }
+
         $storageRoot = realpath(storage_path('project_files'));
         $fullPath = realpath(base_path(ltrim((string) $projectFile->file_path, '/\\')));
 

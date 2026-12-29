@@ -70,6 +70,25 @@ class User extends Authenticatable
         return in_array($this->role?->name, ['super_admin', 'founder'], true);
     }
 
+    public function hasFinanceAccess(): bool
+    {
+        return in_array($this->role?->name, ['super_admin', 'founder', 'admin'], true);
+    }
+
+    public function hasPermission(string $code): bool
+    {
+        if ($this->isFounder()) {
+            return true;
+        }
+
+        $role = $this->role;
+        if (! $role) {
+            return false;
+        }
+
+        return $role->permissions()->where('code', $code)->exists();
+    }
+
     public function founderId(): ?int
     {
         return $this->employee?->founder?->id;

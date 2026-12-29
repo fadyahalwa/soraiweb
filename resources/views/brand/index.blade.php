@@ -14,7 +14,7 @@
         ];
     @endphp
 
-    <div x-data="{ assetModal: false, copiedHex: '' }">
+    <div x-data="{ assetModal: false, editAssetModal: false, editAssetUrl: '', editAssetName: '', editAssetType: 'template', editAssetVersion: '1.0', editAssetValue: '', copiedHex: '' }">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Identitas Visual</p>
@@ -222,12 +222,19 @@
                                             <td class="px-3 py-3 text-[#66625b] uppercase dark:text-[#b5b0a6]">{{ $asset->asset_type }}</td>
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $asset->value_text ?: '-' }}</td>
                                             <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">v{{ $asset->version }}</td>
-                                            <td class="px-4 py-3 text-right">
-                                                @if ($asset->file_path)
-                                                    <a href="{{ route('brand.assets.download', $asset) }}" class="font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">Unduh</a>
-                                                @else
-                                                    <span class="text-[#66625b] dark:text-[#b5b0a6]">-</span>
-                                                @endif
+                                            <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                <div class="inline-flex items-center gap-2">
+                                                    @if ($asset->file_path)
+                                                        <a href="{{ route('brand.assets.download', $asset) }}" class="font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">Unduh</a>
+                                                    @endif
+                                                    @if ($canManage)
+                                                        <button type="button" @click="editAssetUrl = '{{ route('brand.assets.update', $asset) }}'; editAssetName = '{{ addslashes($asset->name) }}'; editAssetType = '{{ $asset->asset_type }}'; editAssetVersion = '{{ addslashes($asset->version ?? '1.0') }}'; editAssetValue = '{{ addslashes($asset->value_text ?? '') }}'; editAssetModal = true" class="font-semibold text-[#171717] hover:underline dark:text-[#f2efe8]">Ubah</button>
+                                                        <form action="{{ route('brand.assets.destroy', $asset) }}" method="POST" onsubmit="return confirm('Hapus aset brand ini?');" class="inline-block">
+                                                            @csrf @method('DELETE')
+                                                            <button type="submit" class="font-semibold text-[#a63228] hover:underline dark:text-[#f28b82]">Hapus</button>
+                                                        </form>
+                                                    @endif
+                                                </div>
                                             </td>
                                         </tr>
                                     @endforeach
@@ -240,6 +247,19 @@
         </div>
 
         @if ($canManage)
+            <x-editorial-modal show="editAssetModal" title="Ubah Aset Brand">
+                <form :action="editAssetUrl" method="POST" class="space-y-4">
+                    @csrf @method('PUT')
+                    <div><label for="eba-name" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Nama Aset</label><input id="eba-name" name="name" type="text" x-model="editAssetName" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></div>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div><label for="eba-type" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Jenis Aset</label><select id="eba-type" name="asset_type" x-model="editAssetType" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"><option value="logo">Logo</option><option value="color_palette">Palet Warna</option><option value="typography">Tipografi</option><option value="guideline">Brand Guideline</option><option value="template">Template</option><option value="graphic">Grafis</option><option value="other">Lainnya</option></select></div>
+                        <div><label for="eba-ver" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Versi</label><input id="eba-ver" name="version" type="text" x-model="editAssetVersion" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></div>
+                    </div>
+                    <div><label for="eba-val" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Keterangan</label><textarea id="eba-val" name="value_text" rows="2" x-model="editAssetValue" class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]"></textarea></div>
+                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Perubahan</button>
+                </form>
+            </x-editorial-modal>
+
             <x-editorial-modal show="assetModal" title="Tambah Aset Brand" subtitle="Menyimpan metadata dan lampiran opsional ke tabel brand_assets.">
                 <form action="{{ route('brand.assets.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
