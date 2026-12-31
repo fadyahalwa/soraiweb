@@ -15,7 +15,7 @@
 <body class="min-h-screen bg-[#f2efe8] p-6 text-[#171717] sm:p-10">
     <div class="mx-auto max-w-3xl">
         <div class="no-print mb-5 flex items-center justify-between">
-            <a href="{{ route('clients.index', ['tab' => 'proposals']) }}" class="text-xs font-semibold text-[#735e46] hover:underline">Kembali ke Proposal</a>
+            <a href="{{ route('clients.index', ['tab' => 'pipeline']) }}" class="text-xs font-semibold text-[#735e46] hover:underline">Kembali ke Proposal</a>
             <button type="button" onclick="window.print()" class="min-h-[40px] rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8]">Cetak / Simpan PDF</button>
         </div>
 

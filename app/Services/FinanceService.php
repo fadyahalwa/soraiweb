@@ -12,15 +12,19 @@ use App\Models\FounderCapital;
 use App\Models\Invoice;
 use App\Models\InvoiceDetail;
 use App\Models\Payment;
+use App\Models\PayrollPayment;
+use App\Models\ProfitDistribution;
 use App\Models\ProjectFinance;
 use App\Models\Transaction;
 use App\Models\TransactionCategory;
+use App\Support\CodeGenerator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 class FinanceService
 {
+    public const EQUITY_REVERSAL_CATEGORY = 'Koreksi Modal Pendiri';
     public function accountsWithBalances(): Collection
     {
         $rows = DB::select("
@@ -60,17 +64,23 @@ class FinanceService
      */
     public function monthlySummary(?string $month = null): array
     {
-        $query = Transaction::query();
+        $query = Transaction::query()
+            ->leftJoin('transaction_categories as tc', 'tc.id', '=', 'transactions.category_id')
+            ->where(function ($q) {
+                $q->where('transactions.transaction_type', '!=', 'expense')
+                    ->orWhereNull('tc.name')
+                    ->orWhere('tc.name', '!=', self::EQUITY_REVERSAL_CATEGORY);
+            });
 
         if ($month && preg_match('/^(\d{4})-(\d{2})$/', $month, $m) && checkdate((int) $m[2], 1, (int) $m[1])) {
             $start = sprintf('%04d-%02d-01', (int) $m[1], (int) $m[2]);
             $end = date('Y-m-d', strtotime($start . ' +1 month'));
-            $query->where('transaction_date', '>=', $start)->where('transaction_date', '<', $end);
+            $query->where('transactions.transaction_date', '>=', $start)->where('transactions.transaction_date', '<', $end);
         }
 
         $row = $query->selectRaw("
-            COALESCE(SUM(CASE WHEN transaction_type = 'income' THEN amount ELSE 0 END), 0) AS total_income,
-            COALESCE(SUM(CASE WHEN transaction_type = 'expense' THEN amount ELSE 0 END), 0) AS total_expense
+            COALESCE(SUM(CASE WHEN transactions.transaction_type = 'income' THEN transactions.amount ELSE 0 END), 0) AS total_income,
+            COALESCE(SUM(CASE WHEN transactions.transaction_type = 'expense' THEN transactions.amount ELSE 0 END), 0) AS total_expense
         ")->first();
 
         $income = (float) ($row->total_income ?? 0);
@@ -94,13 +104,15 @@ class FinanceService
 
         $rows = DB::select("
             SELECT
-                DATE_FORMAT(transaction_date, '%Y-%m') AS month_key,
-                COALESCE(SUM(CASE WHEN transaction_type = 'income' THEN amount ELSE 0 END), 0) AS income,
-                COALESCE(SUM(CASE WHEN transaction_type = 'expense' THEN amount ELSE 0 END), 0) AS expense
-            FROM transactions
-            WHERE transaction_date BETWEEN ? AND ?
+                DATE_FORMAT(t.transaction_date, '%Y-%m') AS month_key,
+                COALESCE(SUM(CASE WHEN t.transaction_type = 'income' THEN t.amount ELSE 0 END), 0) AS income,
+                COALESCE(SUM(CASE WHEN t.transaction_type = 'expense' THEN t.amount ELSE 0 END), 0) AS expense
+            FROM transactions t
+            LEFT JOIN transaction_categories tc ON tc.id = t.category_id
+            WHERE t.transaction_date BETWEEN ? AND ?
+              AND (t.transaction_type <> 'expense' OR tc.name IS NULL OR tc.name <> ?)
             GROUP BY month_key
-        ", [$startMonth->toDateString(), $endMonth->toDateString()]);
+        ", [$startMonth->toDateString(), $endMonth->toDateString(), self::EQUITY_REVERSAL_CATEGORY]);
 
         $byKey = [];
         foreach ($rows as $row) {
@@ -286,15 +298,7 @@ class FinanceService
     public function createInvoice(array $data, int $userId): Invoice
     {
         return DB::transaction(function () use ($data, $userId) {
-            $invoiceNumber = trim((string) ($data['invoice_number'] ?? ''));
-            if ($invoiceNumber === '') {
-                $seq = Invoice::count() + 1;
-                $invoiceNumber = sprintf('INV-%s-%03d', now()->format('Y'), $seq);
-                while (Invoice::where('invoice_number', $invoiceNumber)->exists()) {
-                    $seq++;
-                    $invoiceNumber = sprintf('INV-%s-%03d', now()->format('Y'), $seq);
-                }
-            }
+            $manualNumber = trim((string) ($data['invoice_number'] ?? ''));
 
             $items = [];
             if (! empty($data['items']) && is_array($data['items'])) {
@@ -324,7 +328,7 @@ class FinanceService
             $taxAmount = round(($subtotal - $discount) * $taxRate, 2);
             $total = round($subtotal - $discount + $taxAmount, 2);
 
-            $invoice = Invoice::create([
+            $createRow = fn (string $invoiceNumber) => Invoice::create([
                 'client_id' => (int) $data['client_id'],
                 'project_id' => ! empty($data['project_id']) ? (int) $data['project_id'] : null,
                 'invoice_number' => $invoiceNumber,
@@ -337,6 +341,15 @@ class FinanceService
                 'status' => $data['status'] ?? 'sent',
                 'notes' => $data['notes'] ?? null,
             ]);
+
+            $invoice = $manualNumber !== ''
+                ? $createRow($manualNumber)
+                : CodeGenerator::createWithUniqueCode(
+                    Invoice::class,
+                    'invoice_number',
+                    fn (int $seq) => sprintf('INV-%s-%03d', now()->format('Y'), $seq),
+                    $createRow
+                );
 
             foreach ($items as $item) {
                 InvoiceDetail::create([
@@ -450,19 +463,10 @@ class FinanceService
     public function createBill(array $data, int $userId): Bill
     {
         return DB::transaction(function () use ($data, $userId) {
-            $billNumber = trim((string) ($data['bill_number'] ?? ''));
-            if ($billNumber === '') {
-                $seq = Bill::count() + 1;
-                $billNumber = sprintf('BILL-%s-%03d', now()->format('Y'), $seq);
-                while (Bill::where('bill_number', $billNumber)->exists()) {
-                    $seq++;
-                    $billNumber = sprintf('BILL-%s-%03d', now()->format('Y'), $seq);
-                }
-            }
-
+            $manualNumber = trim((string) ($data['bill_number'] ?? ''));
             $total = round((float) $data['total'], 2);
 
-            $bill = Bill::create([
+            $createRow = fn (string $billNumber) => Bill::create([
                 'vendor_id' => ! empty($data['vendor_id']) ? (int) $data['vendor_id'] : null,
                 'project_id' => ! empty($data['project_id']) ? (int) $data['project_id'] : null,
                 'bill_number' => $billNumber,
@@ -472,6 +476,15 @@ class FinanceService
                 'total' => $total,
                 'status' => 'unpaid',
             ]);
+
+            $bill = $manualNumber !== ''
+                ? $createRow($manualNumber)
+                : CodeGenerator::createWithUniqueCode(
+                    Bill::class,
+                    'bill_number',
+                    fn (int $seq) => sprintf('BILL-%s-%03d', now()->format('Y'), $seq),
+                    $createRow
+                );
 
             BillDetail::create([
                 'bill_id' => $bill->id,
@@ -572,35 +585,59 @@ class FinanceService
     public function reverseTransaction(Transaction $tx, int $userId): Transaction
     {
         return DB::transaction(function () use ($tx, $userId) {
-            $revType = match ($tx->transaction_type) {
+            $locked = Transaction::where('id', $tx->id)->lockForUpdate()->firstOrFail();
+
+            if (str_starts_with((string) $locked->reference_number, 'REV-')) {
+                throw new RuntimeException('Jurnal koreksi tidak dapat dikoreksi kembali.');
+            }
+
+            $revRef = 'REV-' . $locked->id;
+            if (Transaction::where('reference_number', $revRef)->exists()) {
+                throw new RuntimeException('Transaksi ini sudah pernah dikoreksi sebelumnya.');
+            }
+
+            $isLinked = Payment::where('transaction_id', $locked->id)->exists()
+                || BillPayment::where('transaction_id', $locked->id)->exists()
+                || PayrollPayment::where('transaction_id', $locked->id)->exists()
+                || ProfitDistribution::where('transaction_id', $locked->id)->exists()
+                || CompanyReserveAllocation::where('transaction_id', $locked->id)->exists();
+
+            if ($isLinked) {
+                throw new RuntimeException('Transaksi ini terhubung dengan invoice, tagihan, payroll, bagi hasil, atau dana cadangan sehingga tidak bisa dibalik langsung.');
+            }
+
+            $revType = match ($locked->transaction_type) {
                 'income' => 'expense',
                 'expense' => 'income',
                 'equity' => 'expense',
                 default => 'transfer',
             };
 
-            $accountId = $tx->transaction_type === 'transfer' && $tx->counter_account_id
-                ? (int) $tx->counter_account_id
-                : (int) $tx->account_id;
-            $counterAccountId = $tx->transaction_type === 'transfer'
-                ? (int) $tx->account_id
+            $accountId = $locked->transaction_type === 'transfer' && $locked->counter_account_id
+                ? (int) $locked->counter_account_id
+                : (int) $locked->account_id;
+            $counterAccountId = $locked->transaction_type === 'transfer'
+                ? (int) $locked->account_id
                 : null;
 
+            $categoryName = $locked->transaction_type === 'equity'
+                ? self::EQUITY_REVERSAL_CATEGORY
+                : 'Koreksi Jurnal';
+
             $category = TransactionCategory::firstOrCreate(
-                ['name' => 'Koreksi Jurnal', 'transaction_type' => $revType],
-                ['description' => 'Ayat jurnal pembalik / koreksi', 'is_active' => true]
+                ['name' => $categoryName, 'transaction_type' => $revType],
+                ['description' => $locked->transaction_type === 'equity' ? 'Ayat pembalik setoran modal pendiri (non-P&L)' : 'Ayat jurnal pembalik / koreksi', 'is_active' => true]
             );
 
-            $ref = 'REV-' . now()->format('YmdHis') . '-' . random_int(100, 999);
             $reversal = Transaction::create([
                 'account_id' => $accountId,
                 'category_id' => $category->id,
                 'created_by' => $userId,
                 'transaction_date' => now()->toDateString(),
                 'transaction_type' => $revType,
-                'amount' => $tx->amount,
-                'description' => 'Koreksi atas ' . ($tx->reference_number ?: ('#' . $tx->id)) . ': ' . mb_substr($tx->description, 0, 140),
-                'reference_number' => $ref,
+                'amount' => $locked->amount,
+                'description' => 'Koreksi atas ' . ($locked->reference_number ?: ('#' . $locked->id)) . ': ' . mb_substr($locked->description, 0, 140),
+                'reference_number' => $revRef,
                 'counter_account_id' => $counterAccountId,
             ]);
 
@@ -609,7 +646,7 @@ class FinanceService
                 'reverse_transaction',
                 'transaction',
                 $reversal->id,
-                "Membuat jurnal koreksi {$ref} atas transaksi #" . $tx->id
+                "Membuat jurnal koreksi {$revRef} atas transaksi #" . $locked->id
             );
 
             return $reversal;
@@ -633,11 +670,27 @@ class FinanceService
             $status = $data['status'] ?? 'planned';
             $amount = round((float) $data['amount'], 2);
             $txId = null;
+            $storedAccountId = ! empty($data['account_id']) ? (int) $data['account_id'] : null;
 
             if ($status === 'transferred') {
-                $fromAccount = FinancialAccount::where('id', (int) ($data['account_id'] ?? 1))->where('is_active', true)->first();
-                if (! $fromAccount) {
-                    throw new RuntimeException('Akun sumber alokasi dana cadangan tidak ditemukan.');
+                $fromAccountId = (int) ($data['account_id'] ?? 0);
+                $toAccountId = (int) ($data['counter_account_id'] ?? 0);
+
+                if ($fromAccountId <= 0 || $toAccountId <= 0 || $fromAccountId === $toAccountId) {
+                    throw new RuntimeException('Pilih rekening asal dan tujuan dana cadangan yang aktif dan berbeda.');
+                }
+
+                $accounts = FinancialAccount::whereIn('id', [$fromAccountId, $toAccountId])
+                    ->where('is_active', true)
+                    ->orderBy('id')
+                    ->lockForUpdate()
+                    ->get()
+                    ->keyBy('id');
+
+                $fromAccount = $accounts->get($fromAccountId);
+                $toAccount = $accounts->get($toAccountId);
+                if (! $fromAccount || ! $toAccount) {
+                    throw new RuntimeException('Pilih rekening asal dan tujuan dana cadangan yang aktif dan berbeda.');
                 }
 
                 $category = TransactionCategory::firstOrCreate(
@@ -654,16 +707,17 @@ class FinanceService
                     'amount' => $amount,
                     'description' => "Alokasi dana cadangan {$start} s/d {$end}",
                     'reference_number' => 'RSV-' . now()->format('YmdHis') . '-' . random_int(100, 999),
-                    'counter_account_id' => FinancialAccount::where('id', '!=', $fromAccount->id)->where('is_active', true)->value('id'),
+                    'counter_account_id' => $toAccount->id,
                 ]);
                 $txId = $tx->id;
+                $storedAccountId = $toAccount->id;
             }
 
             $allocation = CompanyReserveAllocation::create([
                 'period_start' => $start,
                 'period_end' => $end,
                 'amount' => $amount,
-                'account_id' => ! empty($data['account_id']) ? (int) $data['account_id'] : null,
+                'account_id' => $storedAccountId,
                 'transaction_id' => $txId,
                 'allocation_date' => $data['allocation_date'] ?? null,
                 'status' => $status,
@@ -690,7 +744,11 @@ class FinanceService
     {
         $query = Transaction::query()
             ->join('transaction_categories as tc', 'tc.id', '=', 'transactions.category_id')
-            ->whereIn('transactions.transaction_type', ['income', 'expense']);
+            ->whereIn('transactions.transaction_type', ['income', 'expense'])
+            ->where(function ($q) {
+                $q->where('transactions.transaction_type', '!=', 'expense')
+                    ->orWhere('tc.name', '!=', self::EQUITY_REVERSAL_CATEGORY);
+            });
 
         if ($month && preg_match('/^(\d{4})-(\d{2})$/', $month, $m) && checkdate((int) $m[2], 1, (int) $m[1])) {
             $start = sprintf('%04d-%02d-01', (int) $m[1], (int) $m[2]);

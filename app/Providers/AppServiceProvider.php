@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Models\CompanyProfile;
-use App\Models\DocumentCategory;
 use App\Models\FinancialAccount;
 use App\Models\Notification;
 use App\Models\User;
@@ -31,13 +30,14 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasPermission($ability) ? true : null;
         });
 
-        View::composer(['layouts.app', 'dashboard', 'projects.index'], function ($view): void {
+        View::composer('layouts.app', function ($view): void {
             try {
-                $accounts = FinancialAccount::where('is_active', true)->orderBy('id')->get(['id', 'name', 'account_type']);
-                $teamUsers = User::where('is_active', true)->orderBy('id')->limit(6)->get(['id', 'full_name', 'avatar_path']);
-                $docCategories = DocumentCategory::orderBy('name')->get(['id', 'name']);
+                $authUser = Auth::user();
+                $authId = $authUser?->id;
+                $accounts = $authUser?->hasFinanceAccess()
+                    ? FinancialAccount::where('is_active', true)->orderBy('id')->get(['id', 'name', 'account_type'])
+                    : collect();
                 $companyProfile = CompanyProfile::first(['id', 'brand_name', 'legal_name']);
-                $authId = Auth::id();
                 if ($authId) {
                     $notifications = Notification::where('user_id', $authId)->orderByDesc('created_at')->limit(8)->get();
                     $unreadCount = Notification::where('user_id', $authId)->whereNull('read_at')->count();
@@ -47,16 +47,12 @@ class AppServiceProvider extends ServiceProvider
                 }
             } catch (Throwable $e) {
                 $accounts = collect();
-                $teamUsers = collect();
-                $docCategories = collect();
                 $companyProfile = null;
                 $notifications = collect();
                 $unreadCount = 0;
             }
 
             $view->with('navAccounts', $accounts)
-                ->with('navTeamUsers', $teamUsers)
-                ->with('navDocumentCategories', $docCategories)
                 ->with('navCompanyProfile', $companyProfile)
                 ->with('navNotifications', $notifications)
                 ->with('navUnreadNotificationsCount', $unreadCount);

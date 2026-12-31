@@ -73,6 +73,7 @@ class AuthController extends Controller
         ]);
 
         $user = $request->user();
+        $oldAvatarPath = $user->avatar_path;
         $file = $request->file('avatar');
         $ext = strtolower($file->extension());
         $dir = public_path('uploads/avatars');
@@ -82,6 +83,15 @@ class AuthController extends Controller
         $file->move($dir, $filename);
 
         $user->update(['avatar_path' => 'uploads/avatars/' . $filename]);
+
+        if (! empty($oldAvatarPath)) {
+            $avatarsRoot = realpath($dir);
+            $oldFullPath = realpath(public_path(ltrim((string) $oldAvatarPath, '/\\')));
+            if ($avatarsRoot && $oldFullPath && str_starts_with($oldFullPath, $avatarsRoot . DIRECTORY_SEPARATOR) && is_file($oldFullPath)) {
+                @unlink($oldFullPath);
+            }
+        }
+
         ActivityLogger::log($user->id, 'update_avatar', 'user', $user->id, 'Memperbarui foto profil');
 
         return back()->with('success', 'Foto profil berhasil diperbarui.');

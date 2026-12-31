@@ -16,6 +16,7 @@ use App\Models\ServicePackage;
 use App\Models\ServiceRequest;
 use App\Services\ActivityLogger;
 use App\Services\NotificationService;
+use App\Support\CodeGenerator;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -26,45 +27,66 @@ class ClientController extends Controller
 {
     public function index(Request $request): View
     {
-        $validTabs = ['clients', 'contacts', 'communications', 'requests', 'services', 'proposals', 'contracts', 'feedback'];
-        $tab = (string) $request->query('tab', 'clients');
-        if (! in_array($tab, $validTabs, true)) {
-            $tab = 'clients';
-        }
+        $rawTab = (string) $request->query('tab', 'clients');
+        $tab = match (true) {
+            in_array($rawTab, ['pipeline', 'requests', 'proposals', 'contracts'], true) => 'pipeline',
+            $rawTab === 'services' => 'services',
+            default => 'clients',
+        };
 
         $status = trim((string) $request->query('status', ''));
         $search = trim((string) $request->query('q', ''));
-
-        $query = Client::withCount('projects')->orderByDesc('created_at');
-
-        if (in_array($status, ['prospect', 'active', 'inactive', 'archived'], true)) {
-            $query->where('status', $status);
-        } else {
+        if (! in_array($status, ['prospect', 'active', 'inactive', 'archived'], true)) {
             $status = '';
         }
 
-        if ($search !== '') {
-            $query->where(function ($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                    ->orWhere('company_name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('client_code', 'like', "%{$search}%");
-            });
+        $data = [
+            'clients' => collect(),
+            'allClients' => collect(),
+            'contacts' => collect(),
+            'communications' => collect(),
+            'serviceRequests' => collect(),
+            'services' => collect(),
+            'packages' => collect(),
+            'proposals' => collect(),
+            'contracts' => collect(),
+                        'feedbacks' => collect(),
+                        'projects' => collect(),
+        ];
+
+        if ($tab === 'clients') {
+            $query = Client::withCount(['projects', 'contacts'])->orderByDesc('created_at');
+            if ($status !== '') {
+                $query->where('status', $status);
+            }
+            if ($search !== '') {
+                $query->where(function ($q) use ($search) {
+                    $q->where('name', 'like', "%{$search}%")
+                        ->orWhere('company_name', 'like', "%{$search}%")
+                        ->orWhere('email', 'like', "%{$search}%")
+                        ->orWhere('client_code', 'like', "%{$search}%");
+                });
+            }
+            $data['clients'] = $query->paginate(20)->withQueryString();
+            $data['allClients'] = Client::orderBy('name')->get(['id', 'name']);
+            $data['contacts'] = ClientContact::with('client')->orderByDesc('is_primary')->orderBy('name')->limit(50)->get();
+            $data['communications'] = Communication::with(['client', 'contact', 'user'])->orderByDesc('communicated_at')->limit(30)->get();
+            $data['feedbacks'] = ClientFeedback::with(['client', 'project', 'handler'])->orderByDesc('submitted_at')->limit(50)->get();
+            $data['projects'] = Project::orderBy('name')->get(['id', 'name']);
+        } elseif ($tab === 'pipeline') {
+            $data['allClients'] = Client::orderBy('name')->get(['id', 'name']);
+            $data['services'] = Service::orderBy('name')->get(['id', 'name']);
+            $data['serviceRequests'] = ServiceRequest::with(['client', 'service', 'package'])->orderByDesc('created_at')->get();
+            $data['proposals'] = Proposal::with(['client', 'serviceRequest', 'items'])->orderByDesc('issued_at')->orderByDesc('id')->get();
+            $data['contracts'] = Contract::with(['client', 'proposal', 'document'])->orderByDesc('signed_date')->orderByDesc('id')->get();
+        } else {
+            $data['services'] = Service::with('packages')->orderBy('name')->get();
+            $data['packages'] = ServicePackage::with('service')->orderBy('name')->get();
         }
 
-        return view('clients.index', [
+        return view('clients.index', $data + [
             'activeTab' => $tab,
-            'clients' => $query->paginate(20)->withQueryString(),
-            'allClients' => Client::orderBy('name')->get(),
-            'contacts' => ClientContact::with('client')->orderByDesc('is_primary')->orderBy('name')->get(),
-            'communications' => Communication::with(['client', 'contact', 'user'])->orderByDesc('communicated_at')->limit(50)->get(),
-            'serviceRequests' => ServiceRequest::with(['client', 'service', 'package'])->orderByDesc('created_at')->get(),
-            'services' => Service::with('packages')->orderBy('name')->get(),
-            'packages' => ServicePackage::with('service')->orderBy('name')->get(),
-            'proposals' => Proposal::with(['client', 'serviceRequest', 'items'])->orderByDesc('issued_at')->orderByDesc('id')->get(),
-            'contracts' => Contract::with(['client', 'proposal', 'document'])->orderByDesc('signed_date')->orderByDesc('id')->get(),
-            'feedbacks' => ClientFeedback::with(['client', 'project', 'handler'])->orderByDesc('submitted_at')->get(),
-            'projects' => Project::orderBy('name')->get(['id', 'name']),
+            'canManageCrm' => (bool) ($request->user()?->hasFinanceAccess() || $request->user()?->hasPermission('crm.manage')),
             'filters' => [
                 'status' => $status,
                 'q' => $search,
@@ -72,8 +94,18 @@ class ClientController extends Controller
         ]);
     }
 
+    private function ensureCanManageCrm(Request $request): void
+    {
+        $user = $request->user();
+        if (! $user || (! $user->hasFinanceAccess() && ! $user->hasPermission('crm.manage'))) {
+            abort(403, 'Anda tidak memiliki izin mengelola data master CRM dan kontrak.');
+        }
+    }
+
     public function store(Request $request): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'client_type' => ['required', 'in:individual,company,organization'],
@@ -88,17 +120,12 @@ class ClientController extends Controller
             'email.email' => 'Format email tidak valid.',
         ]);
 
-        $seq = Client::count() + 1;
-        $code = sprintf('CLN-%s-%03d', now()->format('Y'), $seq);
-        while (Client::where('client_code', $code)->exists()) {
-            $seq++;
-            $code = sprintf('CLN-%s-%03d', now()->format('Y'), $seq);
-        }
-
-        $client = Client::create([
-            ...$validated,
-            'client_code' => $code,
-        ]);
+        $client = CodeGenerator::createWithUniqueCode(
+            Client::class,
+            'client_code',
+            fn (int $seq) => sprintf('CLN-%s-%03d', now()->format('Y'), $seq),
+            fn (string $code) => Client::create([...$validated, 'client_code' => $code])
+        );
 
         ActivityLogger::log(
             $request->user()->id,
@@ -111,14 +138,19 @@ class ClientController extends Controller
         return back()->with('success', "Klien {$client->name} berhasil ditambahkan ({$client->client_code}).");
     }
 
-    public function show(Client $client): JsonResponse
+    public function show(Request $request, Client $client): JsonResponse
     {
-        $client->load([
+        $canViewInvoices = (bool) $request->user()?->hasFinanceAccess();
+        $relations = [
             'contacts',
             'projects' => fn ($q) => $q->orderByDesc('id')->limit(10),
-            'invoices' => fn ($q) => $q->orderByDesc('issued_at')->limit(10),
             'communications' => fn ($q) => $q->orderByDesc('communicated_at')->limit(10),
-        ]);
+            'feedbacks' => fn ($q) => $q->orderByDesc('submitted_at')->limit(10),
+        ];
+        if ($canViewInvoices) {
+            $relations['invoices'] = fn ($q) => $q->orderByDesc('issued_at')->limit(10);
+        }
+        $client->load($relations);
 
         return response()->json([
             'id' => $client->id,
@@ -138,10 +170,17 @@ class ClientController extends Controller
                 'progress' => (int) $p->progress_percent,
                 'url' => route('projects.index', ['selected' => $p->id]),
             ]),
-            'invoices' => $client->invoices->map(fn ($i) => [
-                'number' => $i->invoice_number,
-                'total' => (float) $i->total,
-                'status' => $i->status,
+            'invoices' => $canViewInvoices
+                ? $client->invoices->map(fn ($i) => [
+                    'number' => $i->invoice_number,
+                    'total' => (float) $i->total,
+                    'status' => $i->status,
+                ])->values()
+                : [],
+            'feedbacks' => $client->feedbacks->map(fn ($f) => [
+                'subject' => $f->subject,
+                'type' => $f->feedback_type,
+                'status' => $f->status,
             ]),
             'communications' => $client->communications->map(fn ($cm) => [
                 'subject' => $cm->subject ?: ucfirst($cm->channel),
@@ -153,6 +192,8 @@ class ClientController extends Controller
 
     public function update(Request $request, Client $client): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:160'],
             'client_type' => ['required', 'in:individual,company,organization'],
@@ -187,7 +228,7 @@ class ClientController extends Controller
 
         ActivityLogger::log($request->user()->id, 'create_client_contact', 'client_contact', $contact->id, "Menambahkan kontak klien: {$contact->name}");
 
-        return redirect()->route('clients.index', ['tab' => 'contacts'])->with('success', "Kontak {$contact->name} berhasil disimpan.");
+        return redirect()->route('clients.index', ['tab' => 'clients'])->with('success', "Kontak {$contact->name} berhasil disimpan.");
     }
 
     public function storeCommunication(Request $request): RedirectResponse
@@ -210,7 +251,7 @@ class ClientController extends Controller
 
         ActivityLogger::log($request->user()->id, 'create_communication', 'communication', $comm->id, 'Mencatat komunikasi klien: ' . ($comm->subject ?: $comm->channel));
 
-        return redirect()->route('clients.index', ['tab' => 'communications'])->with('success', 'Riwayat komunikasi klien berhasil dicatat.');
+        return redirect()->route('clients.index', ['tab' => 'clients'])->with('success', 'Riwayat komunikasi klien berhasil dicatat.');
     }
 
     public function storeServiceRequest(Request $request): RedirectResponse
@@ -233,7 +274,7 @@ class ClientController extends Controller
 
         ActivityLogger::log($request->user()->id, 'create_service_request', 'service_request', $reqItem->id, "Permintaan layanan baru: {$reqItem->request_title}");
 
-        return redirect()->route('clients.index', ['tab' => 'requests'])->with('success', "Permintaan layanan '{$reqItem->request_title}' tercatat.");
+        return redirect()->route('clients.index', ['tab' => 'pipeline'])->with('success', "Permintaan layanan '{$reqItem->request_title}' tercatat.");
     }
 
     public function updateServiceRequestStatus(Request $request, ServiceRequest $serviceRequest): RedirectResponse
@@ -250,6 +291,8 @@ class ClientController extends Controller
 
     public function storeService(Request $request): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:120', 'unique:services,name'],
             'description' => ['nullable', 'string', 'max:1000'],
@@ -263,6 +306,8 @@ class ClientController extends Controller
 
     public function storePackage(Request $request): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'service_id' => ['required', 'exists:services,id'],
             'name' => ['required', 'string', 'max:120'],
@@ -279,6 +324,8 @@ class ClientController extends Controller
 
     public function storeProposal(Request $request): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'client_id' => ['required', 'exists:clients,id'],
             'service_request_id' => ['nullable', 'exists:service_requests,id'],
@@ -298,13 +345,6 @@ class ClientController extends Controller
         ]);
 
         $proposal = DB::transaction(function () use ($validated) {
-            $seq = Proposal::count() + 1;
-            $number = sprintf('PRP-%s-%03d', now()->format('Y'), $seq);
-            while (Proposal::where('proposal_number', $number)->exists()) {
-                $seq++;
-                $number = sprintf('PRP-%s-%03d', now()->format('Y'), $seq);
-            }
-
             $items = [];
             if (! empty($validated['items']) && is_array($validated['items'])) {
                 foreach ($validated['items'] as $row) {
@@ -327,20 +367,25 @@ class ClientController extends Controller
             $tax = ! empty($validated['apply_tax']) ? round(($subtotal - $discount) * 0.11, 2) : 0;
             $total = round($subtotal - $discount + $tax, 2);
 
-            $proposal = Proposal::create([
-                'client_id' => (int) $validated['client_id'],
-                'service_request_id' => $validated['service_request_id'] ?? null,
-                'proposal_number' => $number,
-                'title' => $validated['title'],
-                'issued_at' => $validated['issued_at'],
-                'valid_until' => $validated['valid_until'] ?? null,
-                'subtotal' => $subtotal,
-                'discount' => $discount,
-                'tax_amount' => $tax,
-                'total' => $total,
-                'status' => 'draft',
-                'notes' => $validated['notes'] ?? null,
-            ]);
+            $proposal = CodeGenerator::createWithUniqueCode(
+                Proposal::class,
+                'proposal_number',
+                fn (int $seq) => sprintf('PRP-%s-%03d', now()->format('Y'), $seq),
+                fn (string $number) => Proposal::create([
+                    'client_id' => (int) $validated['client_id'],
+                    'service_request_id' => $validated['service_request_id'] ?? null,
+                    'proposal_number' => $number,
+                    'title' => $validated['title'],
+                    'issued_at' => $validated['issued_at'],
+                    'valid_until' => $validated['valid_until'] ?? null,
+                    'subtotal' => $subtotal,
+                    'discount' => $discount,
+                    'tax_amount' => $tax,
+                    'total' => $total,
+                    'status' => 'draft',
+                    'notes' => $validated['notes'] ?? null,
+                ])
+            );
 
             foreach ($items as $item) {
                 ProposalItem::create([
@@ -357,11 +402,13 @@ class ClientController extends Controller
 
         ActivityLogger::log($request->user()->id, 'create_proposal', 'proposal', $proposal->id, "Membuat proposal {$proposal->proposal_number}");
 
-        return redirect()->route('clients.index', ['tab' => 'proposals'])->with('success', "Proposal {$proposal->proposal_number} berhasil dibuat.");
+        return redirect()->route('clients.index', ['tab' => 'pipeline'])->with('success', "Proposal {$proposal->proposal_number} berhasil dibuat.");
     }
 
-    public function printProposal(Proposal $proposal): View
+    public function printProposal(Request $request, Proposal $proposal): View
     {
+        $this->ensureCanManageCrm($request);
+
         $proposal->load(['client', 'items']);
         return view('clients.proposal-print', [
             'proposal' => $proposal,
@@ -371,6 +418,8 @@ class ClientController extends Controller
 
     public function updateProposalStatus(Request $request, Proposal $proposal): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'status' => ['required', 'in:draft,sent,accepted,rejected,expired'],
         ]);
@@ -383,6 +432,8 @@ class ClientController extends Controller
 
     public function storeContract(Request $request): RedirectResponse
     {
+        $this->ensureCanManageCrm($request);
+
         $validated = $request->validate([
             'client_id' => ['required', 'exists:clients,id'],
             'proposal_id' => ['nullable', 'exists:proposals,id'],
@@ -396,17 +447,15 @@ class ClientController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        $seq = Contract::count() + 1;
-        $number = sprintf('KTR-%s-%03d', now()->format('Y'), $seq);
-        while (Contract::where('contract_number', $number)->exists()) {
-            $seq++;
-            $number = sprintf('KTR-%s-%03d', now()->format('Y'), $seq);
-        }
-
-        $contract = Contract::create([...$validated, 'contract_number' => $number]);
+        $contract = CodeGenerator::createWithUniqueCode(
+            Contract::class,
+            'contract_number',
+            fn (int $seq) => sprintf('KTR-%s-%03d', now()->format('Y'), $seq),
+            fn (string $number) => Contract::create([...$validated, 'contract_number' => $number])
+        );
         ActivityLogger::log($request->user()->id, 'create_contract', 'contract', $contract->id, "Menambahkan kontrak {$contract->contract_number}");
 
-        return redirect()->route('clients.index', ['tab' => 'contracts'])->with('success', "Kontrak {$contract->contract_number} berhasil disimpan.");
+        return redirect()->route('clients.index', ['tab' => 'pipeline'])->with('success', "Kontrak {$contract->contract_number} berhasil disimpan.");
     }
 
     public function storeFeedback(Request $request): RedirectResponse
@@ -440,7 +489,7 @@ class ClientController extends Controller
             );
         }
 
-        return redirect()->route('clients.index', ['tab' => 'feedback'])->with('success', 'Feedback klien berhasil dicatat.');
+        return redirect()->route('clients.index', ['tab' => 'clients'])->with('success', 'Feedback klien berhasil dicatat.');
     }
 
     public function updateFeedbackStatus(Request $request, ClientFeedback $feedback): RedirectResponse

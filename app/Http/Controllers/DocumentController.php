@@ -152,8 +152,8 @@ class DocumentController extends Controller
     {
         $user = $request->user();
         $roleName = (string) ($user?->role?->name ?? '');
-        if (! in_array($roleName, ['super_admin', 'founder', 'admin'], true)) {
-            abort(403, 'Anda tidak memiliki izin menghapus dokumen.');
+        if (! in_array($roleName, ['super_admin', 'founder', 'admin'], true) || ! $document->canBeAccessedBy($roleName)) {
+            abort(403, 'Anda tidak memiliki izin menghapus dokumen ini.');
         }
 
         $storageRoot = realpath(storage_path('documents'));

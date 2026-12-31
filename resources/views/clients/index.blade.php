@@ -17,22 +17,23 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 @if ($activeTab === 'clients')
-                    <button type="button" @click="clientModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Klien</button>
-                @elseif ($activeTab === 'contacts')
-                    <button type="button" @click="contactModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Kontak</button>
-                @elseif ($activeTab === 'communications')
-                    <button type="button" @click="commModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Catat Komunikasi</button>
-                @elseif ($activeTab === 'requests')
-                    <button type="button" @click="reqModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Permintaan Layanan</button>
-                @elseif ($activeTab === 'services')
-                    <button type="button" @click="svcModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-4 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Layanan</button>
-                    <button type="button" @click="pkgModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Paket</button>
-                @elseif ($activeTab === 'proposals')
-                    <button type="button" @click="propModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Buat Proposal</button>
-                @elseif ($activeTab === 'contracts')
-                    <button type="button" @click="contractModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Kontrak</button>
-                @elseif ($activeTab === 'feedback')
-                    <button type="button" @click="fbModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Catat Feedback</button>
+                    @if ($canManageCrm ?? true)
+                        <button type="button" @click="clientModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Klien</button>
+                    @endif
+                    <button type="button" @click="contactModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Kontak</button>
+                    <button type="button" @click="commModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Komunikasi</button>
+                    <button type="button" @click="fbModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Feedback</button>
+                @elseif ($activeTab === 'pipeline')
+                    <button type="button" @click="reqModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Permintaan</button>
+                    @if ($canManageCrm ?? true)
+                        <button type="button" @click="propModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Buat Proposal</button>
+                        <button type="button" @click="contractModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Kontrak</button>
+                    @endif
+                @else
+                    @if ($canManageCrm ?? true)
+                        <button type="button" @click="svcModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-4 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Layanan</button>
+                        <button type="button" @click="pkgModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Paket</button>
+                    @endif
                 @endif
             </div>
         </div>
@@ -89,7 +90,9 @@
                                             <td class="px-4 py-3 text-right whitespace-nowrap">
                                                 <div class="inline-flex items-center gap-1.5">
                                                     <button type="button" @click="openClientDetail('{{ route('clients.show', $c) }}')" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Detail</button>
-                                                    <button type="button" @click="editClientUrl = '{{ route('clients.update', $c) }}'; editClientName = '{{ addslashes($c->name) }}'; editClientCompany = '{{ addslashes($c->company_name ?? '') }}'; editClientEmail = '{{ addslashes($c->email ?? '') }}'; editClientPhone = '{{ addslashes($c->phone ?? '') }}'; editClientType = '{{ $c->client_type }}'; editClientStatus = '{{ $c->status }}'; editClientModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Ubah</button>
+                                                    @if ($canManageCrm ?? true)
+                                                        <button type="button" @click="editClientUrl = @js(route('clients.update', $c)); editClientName = @js($c->name); editClientCompany = @js($c->company_name ?? ''); editClientEmail = @js($c->email ?? ''); editClientPhone = @js($c->phone ?? ''); editClientType = @js($c->client_type); editClientStatus = @js($c->status); editClientModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold dark:border-[#8b877e]">Ubah</button>
+                                                    @endif
                                                 </div>
                                             </td>
                                         </tr>
@@ -100,7 +103,9 @@
                         <div class="border-t border-[#c6bbaa] px-4 py-3 dark:border-[#33312e]">{{ $clients->links() }}</div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'contacts')
+                <div class="mt-8 grid grid-cols-1 gap-6 xl:grid-cols-2">
+                    <section id="kontak">
+                        <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Kontak PIC Klien</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($contacts->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada kontak klien tersimpan.</div>
@@ -131,7 +136,9 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'communications')
+                    </section>
+                    <section id="komunikasi">
+                        <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Riwayat Komunikasi</h2>
                 <div class="space-y-3">
                     @forelse ($communications as $cm)
                         <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-4 text-xs dark:border-[#33312e] dark:bg-[#1f1e1c]">
@@ -151,7 +158,39 @@
                         <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">Belum ada riwayat komunikasi klien.</div>
                     @endforelse
                 </div>
-            @elseif ($activeTab === 'requests')
+                    </section>
+                </div>
+                <section id="feedback" class="mt-8">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Feedback &amp; Komplain Klien</h2>
+                <div class="space-y-3">
+                    @forelse ($feedbacks as $fb)
+                        <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-4 text-xs dark:border-[#33312e] dark:bg-[#1f1e1c]">
+                            <div class="flex flex-wrap items-start justify-between gap-2">
+                                <div>
+                                    <span class="rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold uppercase {{ $fb->feedback_type === 'complaint' ? 'border-[#a63228] text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]' : 'border-[#2d5e40] text-[#2d5e40] dark:border-[#7cc494] dark:text-[#7cc494]' }}">{{ $fb->feedback_type }}</span>
+                                    <span class="ml-2 font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $fb->subject }}</span>
+                                    <p class="mt-1 text-[11px] text-[#66625b] dark:text-[#b5b0a6]">{{ $fb->client?->name ?? '-' }}{{ $fb->project ? ' · ' . $fb->project->name : '' }}{{ $fb->rating ? ' · Rating ' . $fb->rating . '/5' : '' }}</p>
+                                </div>
+                                <form action="{{ route('clients.feedback.status', $fb) }}" method="POST">
+                                    @csrf
+                                    @method('PATCH')
+                                    <select name="status" onchange="this.form.submit()" aria-label="Status feedback {{ $fb->subject }}" class="min-h-[32px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-2 text-[11px] text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                                        @foreach (['open', 'in_review', 'resolved', 'closed'] as $st)
+                                            <option value="{{ $st }}" @selected($fb->status === $st)>{{ str_replace('_', ' ', ucfirst($st)) }}</option>
+                                        @endforeach
+                                    </select>
+                                </form>
+                            </div>
+                            <p class="mt-2 leading-relaxed text-[#66625b] dark:text-[#b5b0a6]">{{ $fb->message }}</p>
+                        </div>
+                    @empty
+                        <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">Belum ada feedback atau komplain klien tercatat.</div>
+                    @endforelse
+                </div>
+                </section>
+            @elseif ($activeTab === 'pipeline')
+                <section id="permintaan">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">1. Permintaan Layanan</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($serviceRequests->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada permintaan layanan baru.</div>
@@ -201,31 +240,9 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'services')
-                <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
-                    @forelse ($services as $svc)
-                        <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 dark:border-[#33312e] dark:bg-[#1f1e1c]">
-                            <h2 class="font-heading text-base font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $svc->name }}</h2>
-                            <p class="mt-1 text-xs text-[#66625b] dark:text-[#b5b0a6]">{{ $svc->description ?: 'Tanpa deskripsi layanan.' }}</p>
-                            <div class="mt-4 divide-y divide-[#c6bbaa] border-t border-[#c6bbaa] text-xs dark:divide-[#33312e] dark:border-[#33312e]">
-                                @forelse ($svc->packages as $pkg)
-                                    <div class="flex items-center justify-between gap-2 py-2.5">
-                                        <div>
-                                            <p class="font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $pkg->name }}</p>
-                                            <p class="text-[11px] text-[#66625b] dark:text-[#b5b0a6]">{{ $pkg->estimated_days ? $pkg->estimated_days . ' hari kerja' : 'Durasi fleksibel' }}</p>
-                                        </div>
-                                        <span class="font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $pkg->base_price, 0, ',', '.') }}</span>
-                                    </div>
-                                @empty
-                                    <p class="py-2.5 text-[#66625b] dark:text-[#b5b0a6]">Belum ada paket untuk layanan ini.</p>
-                                @endforelse
-                            </div>
-                        </div>
-                    @empty
-                        <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] lg:col-span-2 dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">Belum ada katalog layanan terdaftar.</div>
-                    @endforelse
-                </div>
-            @elseif ($activeTab === 'proposals')
+                </section>
+                <section id="proposal" class="mt-8">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">2. Proposal Penawaran Harga</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($proposals->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada proposal penawaran harga.</div>
@@ -272,7 +289,9 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'contracts')
+                </section>
+                <section id="kontrak" class="mt-8">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">3. Kontrak Kerja Sama</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($contracts->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada kontrak kerja sama tercatat.</div>
@@ -306,30 +325,29 @@
                         </div>
                     @endif
                 </div>
+                </section>
             @else
-                <div class="space-y-3">
-                    @forelse ($feedbacks as $fb)
-                        <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-4 text-xs dark:border-[#33312e] dark:bg-[#1f1e1c]">
-                            <div class="flex flex-wrap items-start justify-between gap-2">
-                                <div>
-                                    <span class="rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold uppercase {{ $fb->feedback_type === 'complaint' ? 'border-[#a63228] text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]' : 'border-[#2d5e40] text-[#2d5e40] dark:border-[#7cc494] dark:text-[#7cc494]' }}">{{ $fb->feedback_type }}</span>
-                                    <span class="ml-2 font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $fb->subject }}</span>
-                                    <p class="mt-1 text-[11px] text-[#66625b] dark:text-[#b5b0a6]">{{ $fb->client?->name ?? '-' }}{{ $fb->project ? ' · ' . $fb->project->name : '' }}{{ $fb->rating ? ' · Rating ' . $fb->rating . '/5' : '' }}</p>
-                                </div>
-                                <form action="{{ route('clients.feedback.status', $fb) }}" method="POST">
-                                    @csrf
-                                    @method('PATCH')
-                                    <select name="status" onchange="this.form.submit()" aria-label="Status feedback {{ $fb->subject }}" class="min-h-[32px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-2 text-[11px] text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
-                                        @foreach (['open', 'in_review', 'resolved', 'closed'] as $st)
-                                            <option value="{{ $st }}" @selected($fb->status === $st)>{{ str_replace('_', ' ', ucfirst($st)) }}</option>
-                                        @endforeach
-                                    </select>
-                                </form>
+                <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                    @forelse ($services as $svc)
+                        <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 dark:border-[#33312e] dark:bg-[#1f1e1c]">
+                            <h2 class="font-heading text-base font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $svc->name }}</h2>
+                            <p class="mt-1 text-xs text-[#66625b] dark:text-[#b5b0a6]">{{ $svc->description ?: 'Tanpa deskripsi layanan.' }}</p>
+                            <div class="mt-4 divide-y divide-[#c6bbaa] border-t border-[#c6bbaa] text-xs dark:divide-[#33312e] dark:border-[#33312e]">
+                                @forelse ($svc->packages as $pkg)
+                                    <div class="flex items-center justify-between gap-2 py-2.5">
+                                        <div>
+                                            <p class="font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $pkg->name }}</p>
+                                            <p class="text-[11px] text-[#66625b] dark:text-[#b5b0a6]">{{ $pkg->estimated_days ? $pkg->estimated_days . ' hari kerja' : 'Durasi fleksibel' }}</p>
+                                        </div>
+                                        <span class="font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $pkg->base_price, 0, ',', '.') }}</span>
+                                    </div>
+                                @empty
+                                    <p class="py-2.5 text-[#66625b] dark:text-[#b5b0a6]">Belum ada paket untuk layanan ini.</p>
+                                @endforelse
                             </div>
-                            <p class="mt-2 leading-relaxed text-[#66625b] dark:text-[#b5b0a6]">{{ $fb->message }}</p>
                         </div>
                     @empty
-                        <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">Belum ada feedback atau komplain klien tercatat.</div>
+                        <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] lg:col-span-2 dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">Belum ada katalog layanan terdaftar.</div>
                     @endforelse
                 </div>
             @endif
@@ -362,12 +380,32 @@
                                 </template>
                             </ul>
                         </div>
+                        @if (auth()->user()?->hasFinanceAccess())
                         <div class="border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
                             <p class="mb-2 text-[10px] font-semibold uppercase text-[#66625b] dark:text-[#b5b0a6]">Invoice</p>
                             <template x-if="!detailData.invoices.length"><p class="text-[#66625b] dark:text-[#b5b0a6]">Belum ada invoice.</p></template>
                             <ul class="space-y-1.5">
                                 <template x-for="(inv, i) in detailData.invoices" :key="i">
                                     <li class="flex justify-between"><span class="font-semibold tabular-nums" x-text="inv.number"></span><span class="uppercase" x-text="inv.status"></span></li>
+                                </template>
+                            </ul>
+                        </div>
+                        @endif
+                        <div class="border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
+                            <p class="mb-2 text-[10px] font-semibold uppercase text-[#66625b] dark:text-[#b5b0a6]">Kontak</p>
+                            <template x-if="!detailData.contacts.length"><p class="text-[#66625b] dark:text-[#b5b0a6]">Belum ada kontak.</p></template>
+                            <ul class="space-y-1.5">
+                                <template x-for="(ct, i) in detailData.contacts" :key="i">
+                                    <li class="flex justify-between gap-2"><span class="font-semibold" x-text="ct.name + (ct.is_primary ? ' (utama)' : '')"></span><span class="text-[#66625b] dark:text-[#b5b0a6]" x-text="ct.email || ct.phone || '-'"></span></li>
+                                </template>
+                            </ul>
+                        </div>
+                        <div class="border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
+                            <p class="mb-2 text-[10px] font-semibold uppercase text-[#66625b] dark:text-[#b5b0a6]">Feedback &amp; Komplain</p>
+                            <template x-if="!detailData.feedbacks.length"><p class="text-[#66625b] dark:text-[#b5b0a6]">Belum ada feedback.</p></template>
+                            <ul class="space-y-1.5">
+                                <template x-for="(fb, i) in detailData.feedbacks" :key="i">
+                                    <li class="flex justify-between gap-2"><span x-text="fb.subject"></span><span class="uppercase text-[#66625b] dark:text-[#b5b0a6]" x-text="fb.type + ' · ' + fb.status"></span></li>
                                 </template>
                             </ul>
                         </div>
@@ -420,6 +458,10 @@
         </x-editorial-modal>
 
         <x-editorial-modal show="contactModal" title="Tambah Kontak Klien">
+            @if ($allClients->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di Direktori Klien.</p>
+                <button type="button" @click="contactModal = false; clientModal = true" class="mt-4 min-h-[40px] w-full rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Klien</button>
+            @else
             <form action="{{ route('clients.contacts.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="ct-client" class="{{ $labelCls }}">Klien</label><select id="ct-client" name="client_id" required class="{{ $inputCls }}">@foreach ($allClients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
@@ -434,9 +476,14 @@
                 <label class="flex items-center gap-2 text-xs text-[#171717] dark:text-[#f2efe8]"><input type="checkbox" name="is_primary" value="1"> Jadikan kontak utama</label>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Kontak</button>
             </form>
+            @endif
         </x-editorial-modal>
 
         <x-editorial-modal show="commModal" title="Catat Riwayat Komunikasi">
+            @if ($allClients->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di Direktori Klien.</p>
+                <button type="button" @click="commModal = false; clientModal = true" class="mt-4 min-h-[40px] w-full rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Klien</button>
+            @else
             <form action="{{ route('clients.communications.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="cm-client" class="{{ $labelCls }}">Klien</label><select id="cm-client" name="client_id" required class="{{ $inputCls }}">@foreach ($allClients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
@@ -452,9 +499,13 @@
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Komunikasi</button>
             </form>
+            @endif
         </x-editorial-modal>
 
         <x-editorial-modal show="reqModal" title="Catat Permintaan Layanan">
+            @if ($allClients->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di <a href="{{ route('clients.index', ['tab' => 'clients']) }}" class="font-semibold text-[#735e46] underline dark:text-[#a18c72]">Direktori Klien</a>.</p>
+            @else
             <form action="{{ route('clients.requests.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="sr-client" class="{{ $labelCls }}">Klien</label><select id="sr-client" name="client_id" required class="{{ $inputCls }}">@foreach ($allClients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
@@ -469,6 +520,7 @@
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Permintaan</button>
             </form>
+            @endif
         </x-editorial-modal>
 
         <x-editorial-modal show="svcModal" title="Tambah Layanan Baru">
@@ -481,6 +533,10 @@
         </x-editorial-modal>
 
         <x-editorial-modal show="pkgModal" title="Tambah Paket Layanan">
+            @if ($services->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada layanan terdaftar. Tambahkan layanan terlebih dahulu melalui tombol + Layanan.</p>
+                <button type="button" @click="pkgModal = false; svcModal = true" class="mt-4 min-h-[40px] w-full rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Layanan</button>
+            @else
             <form action="{{ route('clients.packages.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="pk-svc" class="{{ $labelCls }}">Layanan</label><select id="pk-svc" name="service_id" required class="{{ $inputCls }}">@foreach ($services as $s)<option value="{{ $s->id }}">{{ $s->name }}</option>@endforeach</select></div>
@@ -491,9 +547,13 @@
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Paket</button>
             </form>
+            @endif
         </x-editorial-modal>
 
         <x-editorial-modal show="propModal" title="Buat Proposal Baru" subtitle="Mendukung banyak item pekerjaan. Nomor PRP otomatis." maxWidth="max-w-xl">
+            @if ($allClients->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di <a href="{{ route('clients.index', ['tab' => 'clients']) }}" class="font-semibold text-[#735e46] underline dark:text-[#a18c72]">Direktori Klien</a>.</p>
+            @else
             <form action="{{ route('clients.proposals.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="pr-client" class="{{ $labelCls }}">Klien</label><select id="pr-client" name="client_id" required class="{{ $inputCls }}">@foreach ($allClients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
@@ -524,9 +584,13 @@
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Proposal</button>
             </form>
+            @endif
         </x-editorial-modal>
 
         <x-editorial-modal show="contractModal" title="Tambah Kontrak Kerja Sama">
+            @if ($allClients->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di <a href="{{ route('clients.index', ['tab' => 'clients']) }}" class="font-semibold text-[#735e46] underline dark:text-[#a18c72]">Direktori Klien</a>.</p>
+            @else
             <form action="{{ route('clients.contracts.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div><label for="kt-client" class="{{ $labelCls }}">Klien</label><select id="kt-client" name="client_id" required class="{{ $inputCls }}">@foreach ($allClients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
@@ -541,9 +605,14 @@
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Kontrak</button>
             </form>
+            @endif
         </x-editorial-modal>
 
         <x-editorial-modal show="fbModal" title="Catat Feedback / Komplain Klien">
+            @if ($allClients->isEmpty())
+                <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di Direktori Klien.</p>
+                <button type="button" @click="fbModal = false; clientModal = true" class="mt-4 min-h-[40px] w-full rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Klien</button>
+            @else
             <form action="{{ route('clients.feedback.store') }}" method="POST" class="space-y-4">
                 @csrf
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -558,6 +627,7 @@
                 <div><label for="fb-msg" class="{{ $labelCls }}">Pesan</label><textarea id="fb-msg" name="message" rows="3" required class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]"></textarea></div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Feedback</button>
             </form>
+            @endif
         </x-editorial-modal>
     </div>
 @endsection

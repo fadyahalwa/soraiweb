@@ -8,7 +8,7 @@
         $labelCls = 'mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]';
     @endphp
 
-    <div x-data="{ catModal: false, invModal: false, invItems: [{ description: '', quantity: 1, unit_price: '' }], payInvModal: false, payInvUrl: '', payInvLabel: '', payInvMax: 0, vendorModal: false, billModal: false, payBillModal: false, payBillUrl: '', payBillLabel: '', payBillMax: 0, budgetModal: false, assetModal: false, reserveModal: false, capitalModal: false }">
+    <div x-data="{ catModal: false, invModal: false, invItems: [{ description: '', quantity: 1, unit_price: '' }], payInvModal: false, payInvUrl: '', payInvLabel: '', payInvMax: 0, vendorModal: false, billModal: false, payBillModal: false, payBillUrl: '', payBillLabel: '', payBillMax: 0, budgetModal: false, assetModal: false, reserveModal: false, reserveStatus: 'planned' }">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Buku Besar &amp; Arus Kas</p>
@@ -17,18 +17,14 @@
             </div>
             <div class="flex flex-wrap gap-2">
                 <button type="button" @click="txModalOpen = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Transaksi</button>
-                @if ($activeTab === 'categories')
+                @if ($activeTab === 'ledger')
                     <button type="button" @click="catModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-4 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Kategori</button>
-                @elseif ($activeTab === 'invoices')
+                @elseif ($activeTab === 'billing')
                     <button type="button" @click="invModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-4 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Buat Invoice</button>
-                @elseif ($activeTab === 'debts')
+                    <button type="button" @click="billModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Tagihan Vendor</button>
                     <button type="button" @click="vendorModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Vendor</button>
-                    <button type="button" @click="billModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Tagihan</button>
-                @elseif ($activeTab === 'budgets')
+                @elseif ($activeTab === 'assets')
                     <button type="button" @click="budgetModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-4 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Anggaran</button>
-                @elseif ($activeTab === 'capital')
-                    <button type="button" @click="capitalModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-4 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Setoran Modal</button>
-                @elseif ($activeTab === 'reserves')
                     <button type="button" @click="reserveModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Cadangan</button>
                     <button type="button" @click="assetModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Aset</button>
                 @endif
@@ -36,7 +32,7 @@
         </div>
 
         <div class="mt-6 space-y-6">
-            @if ($activeTab === 'summary')
+            @if ($activeTab === 'ledger')
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 dark:border-[#33312e] dark:bg-[#1f1e1c]">
                         <p class="text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Pemasukan</p>
@@ -63,9 +59,9 @@
                         </div>
                     @endforeach
                 </div>
-            @elseif (in_array($activeTab, ['income', 'expense', 'transactions'], true))
                 <form method="GET" action="{{ route('finance.index') }}" class="flex flex-wrap items-end gap-3">
-                    <input type="hidden" name="tab" value="{{ $activeTab }}">
+                    <input type="hidden" name="tab" value="ledger">
+                    <div><label for="fin-type" class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Tipe</label><select id="fin-type" name="type" class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-xs text-[#171717] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8]"><option value="">Semua</option>@foreach (['income' => 'Masuk', 'expense' => 'Keluar', 'equity' => 'Modal', 'transfer' => 'Transfer'] as $tv => $tl)<option value="{{ $tv }}" @selected($filters['type'] === $tv)>{{ $tl }}</option>@endforeach</select></div>
                     <div>
                         <label for="fin-month" class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Bulan</label>
                         <input id="fin-month" name="month" type="month" value="{{ $filters['month'] }}" class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-xs text-[#171717] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8]">
@@ -113,13 +109,15 @@
                                             <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $tx->account?->name ?? '-' }}{{ $tx->counterAccount ? ' -> ' . $tx->counterAccount->name : '' }}</td>
                                             <td class="whitespace-nowrap px-3 py-3 text-right font-semibold tabular-nums {{ $cls }}">{{ $sign }} Rp {{ number_format((float) $tx->amount, 0, ',', '.') }}</td>
                                             <td class="whitespace-nowrap px-4 py-3 text-right">
-                                                @if (!str_starts_with((string) $tx->reference_number, 'REV-'))
+                                                @if (str_starts_with((string) $tx->reference_number, 'REV-'))
+                                                    <span class="text-[10px] text-[#66625b] dark:text-[#b5b0a6]">Pembalik</span>
+                                                @elseif (in_array($tx->id, $reversedTxIds ?? [], true))
+                                                    <span class="text-[10px] font-semibold text-[#66625b] dark:text-[#b5b0a6]">Dikoreksi</span>
+                                                @else
                                                     <form action="{{ route('finance.transactions.reverse', $tx) }}" method="POST" onsubmit="return confirm('Buat ayat jurnal pembalik/koreksi untuk transaksi ini?');" class="inline-block">
                                                         @csrf
                                                         <button type="submit" class="min-h-[30px] rounded-[4px] border border-[#857a69] px-2 text-[10px] font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Koreksi</button>
                                                     </form>
-                                                @else
-                                                    <span class="text-[10px] text-[#66625b] dark:text-[#b5b0a6]">Pembalik</span>
                                                 @endif
                                             </td>
                                         </tr>
@@ -130,7 +128,8 @@
                         <div class="border-t border-[#c6bbaa] px-4 py-3 dark:border-[#33312e]">{{ $transactions->links() }}</div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'categories')
+                <details class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
+                    <summary class="flex min-h-[44px] cursor-pointer items-center justify-between px-4 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Kategori Transaksi <span class="text-xs font-normal text-[#66625b] dark:text-[#b5b0a6]">{{ $categories->count() }} kategori</span></summary>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
@@ -149,7 +148,13 @@
                         </table>
                     </div>
                 </div>
-            @elseif ($activeTab === 'invoices')
+                </details>
+                @if ($isFounder)
+                    <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Setoran modal founder dicatat di <a href="{{ route('founders.index', ['tab' => 'equity']) }}" class="font-semibold text-[#735e46] underline dark:text-[#a18c72]">Tim &amp; Payroll, Modal &amp; Bagi Hasil</a>.</p>
+                @endif
+            @elseif ($activeTab === 'billing')
+                <section id="invoice">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Invoice Klien (Piutang)</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($invoices->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada invoice diterbitkan.</div>
@@ -207,34 +212,10 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'payments')
+                </section>
+                <section id="tagihan-vendor">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Tagihan Vendor (Utang Usaha)</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
-                    @if ($payments->isEmpty())
-                        <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada pembayaran invoice tercatat.</div>
-                    @else
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="border-b border-[#c6bbaa] bg-[#f2efe8]/70 text-[10px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:border-[#33312e] dark:bg-[#171717] dark:text-[#b5b0a6]">
-                                    <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-3 py-2.5">Invoice</th><th class="px-3 py-2.5">Klien</th><th class="px-3 py-2.5">Metode</th><th class="px-4 py-2.5 text-right">Nominal</th></tr>
-                                </thead>
-                                <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
-                                    @foreach ($payments as $p)
-                                        <tr>
-                                            <td class="px-4 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $p->payment_date?->format('d M Y') }}</td>
-                                            <td class="px-3 py-3 font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">{{ $p->invoice?->invoice_number ?? '-' }}</td>
-                                            <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $p->invoice?->client?->name ?? '-' }}</td>
-                                            <td class="px-3 py-3 uppercase text-[#66625b] dark:text-[#b5b0a6]">{{ str_replace('_', ' ', $p->payment_method) }}</td>
-                                            <td class="px-4 py-3 text-right font-semibold text-[#2d5e40] tabular-nums dark:text-[#7cc494]">Rp {{ number_format((float) $p->amount, 0, ',', '.') }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </div>
-            @elseif ($activeTab === 'debts')
-                <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
-                    <div class="border-b border-[#c6bbaa] px-4 py-3 font-heading text-sm font-semibold text-[#171717] dark:border-[#33312e] dark:text-[#f2efe8]">Tagihan Vendor (Utang Usaha)</div>
                     @if ($bills->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada tagihan vendor tercatat.</div>
                     @else
@@ -285,7 +266,37 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'budgets')
+                </section>
+                <section id="pembayaran">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Riwayat Pembayaran Invoice</h2>
+                <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
+                    @if ($payments->isEmpty())
+                        <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada pembayaran invoice tercatat.</div>
+                    @else
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="border-b border-[#c6bbaa] bg-[#f2efe8]/70 text-[10px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:border-[#33312e] dark:bg-[#171717] dark:text-[#b5b0a6]">
+                                    <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-3 py-2.5">Invoice</th><th class="px-3 py-2.5">Klien</th><th class="px-3 py-2.5">Metode</th><th class="px-4 py-2.5 text-right">Nominal</th></tr>
+                                </thead>
+                                <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
+                                    @foreach ($payments as $p)
+                                        <tr>
+                                            <td class="px-4 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $p->payment_date?->format('d M Y') }}</td>
+                                            <td class="px-3 py-3 font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">{{ $p->invoice?->invoice_number ?? '-' }}</td>
+                                            <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $p->invoice?->client?->name ?? '-' }}</td>
+                                            <td class="px-3 py-3 uppercase text-[#66625b] dark:text-[#b5b0a6]">{{ str_replace('_', ' ', $p->payment_method) }}</td>
+                                            <td class="px-4 py-3 text-right font-semibold text-[#2d5e40] tabular-nums dark:text-[#7cc494]">Rp {{ number_format((float) $p->amount, 0, ',', '.') }}</td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                            </table>
+                        </div>
+                    @endif
+                </div>
+                </section>
+            @elseif ($activeTab === 'assets')
+                <section id="anggaran">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Anggaran Perusahaan</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($budgets->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada anggaran perusahaan tercatat.</div>
@@ -325,7 +336,9 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'project_finances')
+                </section>
+                <section id="keuangan-proyek">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Keuangan per Proyek</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($projectSummaries->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada proyek terdaftar.</div>
@@ -349,31 +362,9 @@
                         </div>
                     @endif
                 </div>
-            @elseif ($activeTab === 'capital')
-                <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
-                    @if ($capitalContributions->isEmpty())
-                        <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada setoran modal founder tercatat.</div>
-                    @else
-                        <div class="overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="border-b border-[#c6bbaa] bg-[#f2efe8]/70 text-[10px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:border-[#33312e] dark:bg-[#171717] dark:text-[#b5b0a6]">
-                                    <tr><th class="px-4 py-2.5">Tanggal</th><th class="px-3 py-2.5">Founder</th><th class="px-3 py-2.5">Akun</th><th class="px-4 py-2.5 text-right">Nominal</th></tr>
-                                </thead>
-                                <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
-                                    @foreach ($capitalContributions as $cap)
-                                        <tr>
-                                            <td class="px-4 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $cap->contribution_date?->format('d M Y') }}</td>
-                                            <td class="px-3 py-3 font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $cap->founder?->employee?->user?->full_name ?? 'Founder' }}</td>
-                                            <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $cap->account?->name ?? '-' }}</td>
-                                            <td class="px-4 py-3 text-right font-semibold text-[#171717] tabular-nums dark:text-[#f2efe8]">Rp {{ number_format((float) $cap->amount, 0, ',', '.') }}</td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                    @endif
-                </div>
-            @elseif ($activeTab === 'reserves')
+                </section>
+                <section id="cadangan-aset">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Dana Cadangan &amp; Aset Perusahaan</h2>
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                         <div class="border-b border-[#c6bbaa] px-4 py-3 font-heading text-sm font-semibold text-[#171717] dark:border-[#33312e] dark:text-[#f2efe8]">Alokasi Dana Cadangan</div>
@@ -413,7 +404,16 @@
                         @endif
                     </div>
                 </div>
+                </section>
             @else
+                <form method="GET" action="{{ route('finance.index') }}" class="flex flex-wrap items-end gap-3">
+                    <input type="hidden" name="tab" value="reports">
+                    <div>
+                        <label for="rep-month" class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Bulan</label>
+                        <input id="rep-month" name="month" type="month" value="{{ $filters['month'] }}" class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-xs text-[#171717] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8]">
+                    </div>
+                    <button type="submit" class="inline-flex min-h-[40px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Terapkan</button>
+                </form>
                 <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                     <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 dark:border-[#33312e] dark:bg-[#1f1e1c]">
                         <h2 class="font-heading mb-3 text-sm font-semibold text-[#2d5e40] dark:text-[#7cc494]">Pendapatan per Kategori</h2>
@@ -461,6 +461,9 @@
         <x-editorial-modal show="invModal" title="Buat Invoice Baru" subtitle="Mendukung banyak item pekerjaan. Nomor INV otomatis jika dikosongkan." maxWidth="max-w-xl">
             <form action="{{ route('finance.invoices.store') }}" method="POST" class="space-y-4">
                 @csrf
+                @if ($clients->isEmpty())
+                    <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada klien terdaftar. Tambahkan klien terlebih dahulu di halaman <a href="{{ route('clients.index', ['tab' => 'clients']) }}" class="font-semibold text-[#735e46] underline dark:text-[#a18c72]">Layanan Klien &amp; CRM</a>.</p>
+                @else
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div><label for="inv-client" class="{{ $labelCls }}">Klien</label><select id="inv-client" name="client_id" required class="{{ $inputCls }}">@foreach ($clients as $cl)<option value="{{ $cl->id }}">{{ $cl->name }}</option>@endforeach</select></div>
                     <div><label for="inv-proj" class="{{ $labelCls }}">Proyek (Opsional)</label><select id="inv-proj" name="project_id" class="{{ $inputCls }}"><option value="">-</option>@foreach ($projects as $p)<option value="{{ $p->id }}">{{ $p->name }}</option>@endforeach</select></div>
@@ -498,6 +501,7 @@
                     <div class="flex items-end pb-2.5"><label class="flex items-center gap-2 text-xs text-[#171717] dark:text-[#f2efe8]"><input type="checkbox" name="apply_tax" value="1"> Tambahkan PPN 11%</label></div>
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Terbitkan Invoice</button>
+                @endif
             </form>
         </x-editorial-modal>
 
@@ -507,7 +511,7 @@
                 <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Invoice: <strong class="text-[#171717] dark:text-[#f2efe8]" x-text="payInvLabel"></strong></p>
                 <div><label for="pi-acc" class="{{ $labelCls }}">Akun Penerima</label><select id="pi-acc" name="account_id" required class="{{ $inputCls }}">@foreach ($accounts as $acc)<option value="{{ $acc->id }}">{{ $acc->name }}</option>@endforeach</select></div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div><label for="pi-amt" class="{{ $labelCls }}">Nominal (Rp)</label><input id="pi-amt" name="amount" type="number" min="1" step="0.01" :value="payInvMax" required class="{{ $inputCls }}"></div>
+                    <div><label for="pi-amt" class="{{ $labelCls }}">Nominal (Rp)</label><input id="pi-amt" name="amount" type="number" min="1" step="0.01" x-model="payInvMax" required class="{{ $inputCls }}"></div>
                     <div><label for="pi-date" class="{{ $labelCls }}">Tanggal Bayar</label><input id="pi-date" name="payment_date" type="date" value="{{ now()->toDateString() }}" required class="{{ $inputCls }}"></div>
                 </div>
                 <div><label for="pi-method" class="{{ $labelCls }}">Metode</label><select id="pi-method" name="payment_method" class="{{ $inputCls }}"><option value="bank_transfer">Transfer Bank</option><option value="cash">Cash</option><option value="ewallet">E-Wallet</option><option value="other">Lainnya</option></select></div>
@@ -550,7 +554,7 @@
                 <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Tagihan: <strong class="text-[#171717] dark:text-[#f2efe8]" x-text="payBillLabel"></strong></p>
                 <div><label for="pb-acc" class="{{ $labelCls }}">Akun Pengeluaran</label><select id="pb-acc" name="account_id" required class="{{ $inputCls }}">@foreach ($accounts as $acc)<option value="{{ $acc->id }}">{{ $acc->name }}</option>@endforeach</select></div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div><label for="pb-amt" class="{{ $labelCls }}">Nominal (Rp)</label><input id="pb-amt" name="amount" type="number" min="1" step="0.01" :value="payBillMax" required class="{{ $inputCls }}"></div>
+                    <div><label for="pb-amt" class="{{ $labelCls }}">Nominal (Rp)</label><input id="pb-amt" name="amount" type="number" min="1" step="0.01" x-model="payBillMax" required class="{{ $inputCls }}"></div>
                     <div><label for="pb-date" class="{{ $labelCls }}">Tanggal Bayar</label><input id="pb-date" name="paid_at" type="date" value="{{ now()->toDateString() }}" required class="{{ $inputCls }}"></div>
                 </div>
                 <div><label for="pb-method" class="{{ $labelCls }}">Metode</label><select id="pb-method" name="payment_method" class="{{ $inputCls }}"><option value="bank_transfer">Transfer Bank</option><option value="cash">Cash</option><option value="ewallet">E-Wallet</option><option value="other">Lainnya</option></select></div>
@@ -599,25 +603,29 @@
                 </div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                     <div><label for="rs-amt" class="{{ $labelCls }}">Nominal (Rp)</label><input id="rs-amt" name="amount" type="number" min="1" required class="{{ $inputCls }}"></div>
-                    <div><label for="rs-st" class="{{ $labelCls }}">Status</label><select id="rs-st" name="status" class="{{ $inputCls }}"><option value="planned">Planned</option><option value="transferred">Transferred</option></select></div>
+                    <div><label for="rs-st" class="{{ $labelCls }}">Status</label><select id="rs-st" name="status" x-model="reserveStatus" class="{{ $inputCls }}"><option value="planned">Planned</option><option value="transferred">Transferred</option></select></div>
+                </div>
+                <div x-show="reserveStatus === 'transferred'" x-cloak class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                    <div>
+                        <label for="rs-from" class="{{ $labelCls }}">Rekening Asal</label>
+                        <select id="rs-from" name="account_id" :required="reserveStatus === 'transferred'" class="{{ $inputCls }}">
+                            <option value="">Pilih rekening asal</option>
+                            @foreach ($accounts as $acc)
+                                <option value="{{ $acc->id }}">{{ $acc->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div>
+                        <label for="rs-to" class="{{ $labelCls }}">Rekening Tujuan Cadangan</label>
+                        <select id="rs-to" name="counter_account_id" :required="reserveStatus === 'transferred'" class="{{ $inputCls }}">
+                            <option value="">Pilih rekening tujuan</option>
+                            @foreach ($accounts as $acc)
+                                <option value="{{ $acc->id }}">{{ $acc->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
                 </div>
                 <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Alokasi</button>
-            </form>
-        </x-editorial-modal>
-
-        <x-editorial-modal show="capitalModal" title="Catat Setoran Modal Founder">
-            <form action="{{ route('founders.capital.store') }}" method="POST" class="space-y-4">
-                @csrf
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div><label for="fc-f" class="{{ $labelCls }}">Founder</label><select id="fc-f" name="founder_id" required class="{{ $inputCls }}">@foreach ($founders as $f)<option value="{{ $f->id }}">{{ $f->employee?->user?->full_name ?? 'Founder' }}</option>@endforeach</select></div>
-                    <div><label for="fc-a" class="{{ $labelCls }}">Akun Tujuan</label><select id="fc-a" name="account_id" required class="{{ $inputCls }}">@foreach ($accounts as $acc)<option value="{{ $acc->id }}">{{ $acc->name }}</option>@endforeach</select></div>
-                </div>
-                <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div><label for="fc-amt" class="{{ $labelCls }}">Nominal (Rp)</label><input id="fc-amt" name="amount" type="number" min="1" required class="{{ $inputCls }}"></div>
-                    <div><label for="fc-d" class="{{ $labelCls }}">Tanggal</label><input id="fc-d" name="contribution_date" type="date" value="{{ now()->toDateString() }}" required class="{{ $inputCls }}"></div>
-                </div>
-                <div><label for="fc-desc" class="{{ $labelCls }}">Catatan</label><input id="fc-desc" name="description" type="text" class="{{ $inputCls }}"></div>
-                <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Setoran</button>
             </form>
         </x-editorial-modal>
     </div>

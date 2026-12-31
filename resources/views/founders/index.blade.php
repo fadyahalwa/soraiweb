@@ -16,11 +16,10 @@
                 <p class="mt-1 text-xs text-[#66625b] dark:text-[#b5b0a6]">Kelola data founder, karyawan, struktur organisasi, kepemilikan, bagi hasil, dan penggajian.</p>
             </div>
             <div class="flex flex-wrap gap-2">
-                @if ($activeTab === 'employees')
+                @if ($activeTab === 'team')
                     <button type="button" @click="empModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Tambah Karyawan</button>
-                @elseif ($activeTab === 'organization')
                     <button type="button" @click="deptModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Divisi</button>
-                    <button type="button" @click="posModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-3 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Jabatan</button>
+                    <button type="button" @click="posModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] dark:border-[#8b877e] dark:text-[#f2efe8]">+ Jabatan</button>
                 @elseif ($activeTab === 'payroll')
                     <button type="button" @click="payrollModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">+ Periode Payroll</button>
                 @endif
@@ -28,7 +27,9 @@
         </div>
 
         <div class="mt-6 space-y-6">
-            @if ($activeTab === 'founders')
+            @if ($activeTab === 'team')
+                <section id="pendiri">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Data Pendiri</h2>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     @foreach ($founders as $f)
                         @php
@@ -49,7 +50,9 @@
                         </div>
                     @endforeach
                 </div>
-            @elseif ($activeTab === 'employees')
+                </section>
+                <section id="karyawan">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Direktori Karyawan</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     <div class="overflow-x-auto">
                         <table class="w-full text-left text-xs">
@@ -80,7 +83,9 @@
                         </table>
                     </div>
                 </div>
-            @elseif ($activeTab === 'organization')
+                </section>
+                <section id="organisasi">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Divisi &amp; Jabatan</h2>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 dark:border-[#33312e] dark:bg-[#1f1e1c]">
                         <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Divisi / Departemen</h2>
@@ -103,7 +108,9 @@
                         </ul>
                     </div>
                 </div>
-            @elseif ($activeTab === 'tasks_split')
+                </section>
+                <section id="beban-tugas">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Pembagian Beban Tugas</h2>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     @foreach ($employees as $emp)
                         <div class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 text-xs dark:border-[#33312e] dark:bg-[#1f1e1c]">
@@ -121,7 +128,86 @@
                         </div>
                     @endforeach
                 </div>
-            @elseif ($activeTab === 'ownership')
+                </section>
+            @elseif ($activeTab === 'equity')
+                <section class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-6 dark:border-[#33312e] dark:bg-[#1f1e1c]">
+                    <div class="flex flex-col gap-4 border-b border-[#c6bbaa] pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-[#33312e]">
+                        <div>
+                            <h2 class="font-heading text-base font-semibold text-[#171717] dark:text-[#f2efe8]">Pembagian Laba Bersih</h2>
+                            <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Formula sepertiga untuk Pendiri 1, Pendiri 2, dan Dana Cadangan perusahaan.</p>
+                        </div>
+                        <form action="{{ route('founders.profit.draft') }}" method="POST" class="flex flex-wrap items-end gap-2">
+                            @csrf
+                            <input name="period" type="month" value="{{ now()->subMonth()->format('Y-m') }}" required class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]">
+                            <button type="submit" class="min-h-[40px] rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Buat Draft</button>
+                        </form>
+                    </div>
+
+                    @forelse ($periods as $periodItem)
+                        <div class="mt-5 rounded-[4px] border border-[#c6bbaa] bg-[#f2efe8] p-4 dark:border-[#33312e] dark:bg-[#171717]">
+                            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#c6bbaa] pb-3 dark:border-[#33312e]">
+                                <div>
+                                    <p class="font-heading text-sm font-semibold tabular-nums">Periode {{ $periodItem['period'] }}</p>
+                                    <p class="text-[11px] text-[#66625b] tabular-nums dark:text-[#b5b0a6]">
+                                        Laba Bersih: Rp {{ number_format($periodItem['net_profit'], 0, ',', '.') }} · Cadangan: Rp {{ number_format($periodItem['reserve_amount'], 0, ',', '.') }} ({{ $periodItem['reserve_status'] }})
+                                    </p>
+                                </div>
+                                <span class="rounded-[2px] border border-[#857a69] px-2 py-0.5 text-[10px] font-semibold uppercase tabular-nums dark:border-[#8b877e]">
+                                    {{ $periodItem['status'] }} · {{ $periodItem['approved_count'] }}/{{ $periodItem['required_approvals'] }}
+                                </span>
+                            </div>
+                            <div class="mt-3 overflow-x-auto">
+                                <table class="w-full text-left text-xs">
+                                    <thead class="border-b border-[#c6bbaa] text-[#66625b] dark:border-[#33312e] dark:text-[#b5b0a6]"><tr><th class="px-4 py-2.5">Pendiri</th><th class="px-3 py-2.5 text-right">Bagian</th><th class="px-3 py-2.5">Persetujuan</th><th class="px-4 py-2.5 text-right">Tindakan</th></tr></thead>
+                                    <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
+                                        @foreach ($periodItem['rows'] as $row)
+                                            <tr>
+                                                <td class="px-4 py-3 font-semibold">{{ $row['founder_name'] }}</td>
+                                                <td class="px-3 py-3 text-right font-semibold tabular-nums">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
+                                                <td class="px-3 py-3">@foreach ($row['approvals'] as $ap)<span class="mr-2">{{ $ap['founder_name'] }}: <strong>{{ $ap['status'] }}</strong></span>@endforeach</td>
+                                                <td class="px-4 py-3 text-right">
+                                                    @if ($row['status'] === 'planned' && $row['my_approval'] === 'pending' && $currentFounderId)
+                                                        <div class="inline-flex gap-1.5">
+                                                            <form action="{{ route('founders.profit.approve', $row['id']) }}" method="POST">@csrf<input type="hidden" name="decision" value="approved"><button type="submit" class="min-h-[34px] rounded-[4px] bg-[#171717] px-3 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Setujui</button></form>
+                                                            <form action="{{ route('founders.profit.approve', $row['id']) }}" method="POST">@csrf<input type="hidden" name="decision" value="rejected"><button type="submit" class="min-h-[34px] rounded-[4px] border border-[#a63228] px-3 text-xs font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">Tolak</button></form>
+                                                        </div>
+                                                    @else
+                                                        <span class="text-[#66625b] dark:text-[#b5b0a6]">{{ $row['status'] }}</span>
+                                                    @endif
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                </table>
+                            </div>
+                            @if ($periodItem['can_execute'])
+                                <form action="{{ route('founders.profit.execute') }}" method="POST" class="mt-4 flex flex-wrap items-end gap-3 border-t border-[#c6bbaa] pt-4 dark:border-[#33312e]">
+                                    @csrf
+                                    <input type="hidden" name="period" value="{{ $periodItem['period'] }}">
+                                    <div>
+                                        <label class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Rekening Sumber</label>
+                                        <select name="source_account_id" required class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#eae5dc] px-3 text-xs dark:border-[#8b877e] dark:bg-[#1f1e1c]">
+                                            @foreach ($accounts as $idx => $acc)
+                                                <option value="{{ $acc->id }}" @selected($idx === 0)>{{ $acc->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div>
+                                        <label class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Rekening Dana Cadangan</label>
+                                        <select name="reserve_account_id" required class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#eae5dc] px-3 text-xs dark:border-[#8b877e] dark:bg-[#1f1e1c]">
+                                            @foreach ($accounts as $idx => $acc)
+                                                <option value="{{ $acc->id }}" @selected($idx === 1)>{{ $acc->name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <button type="submit" class="min-h-[40px] rounded-[4px] bg-[#2d5e40] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#7cc494] dark:text-[#171717]">Cairkan Laba Periode {{ $periodItem['period'] }}</button>
+                                </form>
+                            @endif
+                        </div>
+                    @empty
+                        <p class="py-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada draft pembagian laba.</p>
+                    @endforelse
+                </section>
                 <section class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-6 dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     <h2 class="font-heading text-base font-semibold text-[#171717] dark:text-[#f2efe8]">Modal Founder</h2>
                     <div class="mt-4 mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -160,57 +246,9 @@
                         </div>
                     @endif
                 </section>
-            @elseif ($activeTab === 'distributions')
-                <section class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-6 dark:border-[#33312e] dark:bg-[#1f1e1c]">
-                    <div class="flex flex-col gap-4 border-b border-[#c6bbaa] pb-5 sm:flex-row sm:items-end sm:justify-between dark:border-[#33312e]">
-                        <div>
-                            <h2 class="font-heading text-base font-semibold text-[#171717] dark:text-[#f2efe8]">Pembagian Laba Bersih</h2>
-                            <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Formula sepertiga untuk Pendiri 1, Pendiri 2, dan Dana Cadangan perusahaan.</p>
-                        </div>
-                        <form action="{{ route('founders.profit.draft') }}" method="POST" class="flex flex-wrap items-end gap-2">
-                            @csrf
-                            <input name="period" type="month" value="{{ now()->subMonth()->format('Y-m') }}" required class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm dark:border-[#8b877e] dark:bg-[#171717]">
-                            <button type="submit" class="min-h-[40px] rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Buat Draft</button>
-                        </form>
-                    </div>
-
-                    @if ($latestPeriod)
-                        <div class="mt-5 overflow-x-auto">
-                            <table class="w-full text-left text-xs">
-                                <thead class="border-b border-[#c6bbaa] text-[#66625b] dark:border-[#33312e] dark:text-[#b5b0a6]"><tr><th class="px-4 py-2.5">Pendiri</th><th class="px-3 py-2.5 text-right">Bagian</th><th class="px-3 py-2.5">Persetujuan</th><th class="px-4 py-2.5 text-right">Tindakan</th></tr></thead>
-                                <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
-                                    @foreach ($latestPeriod['rows'] as $row)
-                                        <tr>
-                                            <td class="px-4 py-3 font-semibold">{{ $row['founder_name'] }}</td>
-                                            <td class="px-3 py-3 text-right font-semibold tabular-nums">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
-                                            <td class="px-3 py-3">@foreach ($row['approvals'] as $ap)<span class="mr-2">{{ $ap['founder_name'] }}: <strong>{{ $ap['status'] }}</strong></span>@endforeach</td>
-                                            <td class="px-4 py-3 text-right">
-                                                @if ($row['status'] === 'planned' && $row['my_approval'] === 'pending' && $currentFounderId)
-                                                    <div class="inline-flex gap-1.5">
-                                                        <form action="{{ route('founders.profit.approve', $row['id']) }}" method="POST">@csrf<input type="hidden" name="decision" value="approved"><button type="submit" class="min-h-[34px] rounded-[4px] bg-[#171717] px-3 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Setujui</button></form>
-                                                        <form action="{{ route('founders.profit.approve', $row['id']) }}" method="POST">@csrf<input type="hidden" name="decision" value="rejected"><button type="submit" class="min-h-[34px] rounded-[4px] border border-[#a63228] px-3 text-xs font-semibold text-[#a63228] dark:border-[#f28b82] dark:text-[#f28b82]">Tolak</button></form>
-                                                    </div>
-                                                @else
-                                                    <span class="text-[#66625b] dark:text-[#b5b0a6]">{{ $row['status'] }}</span>
-                                                @endif
-                                            </td>
-                                        </tr>
-                                    @endforeach
-                                </tbody>
-                            </table>
-                        </div>
-                        @if ($latestPeriod['can_execute'])
-                            <form action="{{ route('founders.profit.execute') }}" method="POST" class="mt-4">
-                                @csrf
-                                <input type="hidden" name="period" value="{{ $latestPeriod['period'] }}">
-                                <button type="submit" class="min-h-[40px] rounded-[4px] bg-[#2d5e40] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#7cc494] dark:text-[#171717]">Cairkan Laba Periode {{ $latestPeriod['period'] }}</button>
-                            </form>
-                        @endif
-                    @else
-                        <p class="py-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada draft pembagian laba.</p>
-                    @endif
-                </section>
-            @elseif ($activeTab === 'payroll')
+            @else
+                <section id="periode-payroll">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Periode Payroll</h2>
                 <div class="space-y-4">
                     @forelse ($payrolls as $pr)
                         <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
@@ -243,8 +281,8 @@
                                                         <span class="font-semibold text-[#2d5e40] dark:text-[#7cc494]">Lunas</span>
                                                     @else
                                                         <div class="inline-flex items-center gap-1.5">
-                                                            <button type="button" @click="editSlipUrl = '{{ route('founders.payroll.detail.update', $d) }}'; editSlipName = '{{ addslashes($d->employee?->user?->full_name ?? 'Karyawan') }}'; editSlipBase = {{ (float) $d->base_salary }}; editSlipBonus = {{ (float) $d->bonus }}; editSlipDeduction = {{ (float) $d->deduction }}; editSlipModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2 text-[11px] font-semibold dark:border-[#8b877e]">Ubah</button>
-                                                            <button type="button" @click="payDetailUrl = '{{ route('founders.payroll.pay', $d) }}'; payDetailName = '{{ addslashes($d->employee?->user?->full_name ?? 'Karyawan') }}'; payDetailModal = true" class="min-h-[32px] rounded-[4px] bg-[#171717] px-2.5 text-[11px] font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Bayar</button>
+                                                            <button type="button" @click="editSlipUrl = @js(route('founders.payroll.detail.update', $d)); editSlipName = @js($d->employee?->user?->full_name ?? 'Karyawan'); editSlipBase = {{ (float) $d->base_salary }}; editSlipBonus = {{ (float) $d->bonus }}; editSlipDeduction = {{ (float) $d->deduction }}; editSlipModal = true" class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2 text-[11px] font-semibold dark:border-[#8b877e]">Ubah</button>
+                                                            <button type="button" @click="payDetailUrl = @js(route('founders.payroll.pay', $d)); payDetailName = @js($d->employee?->user?->full_name ?? 'Karyawan'); payDetailModal = true" class="min-h-[32px] rounded-[4px] bg-[#171717] px-2.5 text-[11px] font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Bayar</button>
                                                         </div>
                                                     @endif
                                                 </td>
@@ -258,7 +296,9 @@
                         <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">Belum ada periode payroll dibuat.</div>
                     @endforelse
                 </div>
-            @else
+                </section>
+                <section id="riwayat-gaji">
+                    <h2 class="font-heading mb-3 text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">Riwayat Pembayaran Gaji</h2>
                 <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
                     @if ($payrollPayments->isEmpty())
                         <div class="p-8 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada riwayat pembayaran gaji.</div>
@@ -275,6 +315,7 @@
                         </div>
                     @endif
                 </div>
+                </section>
             @endif
         </div>
 

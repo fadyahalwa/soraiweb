@@ -693,6 +693,7 @@
             </div>
         </section>
 
+        @if ($canAccessFinance)
         {{-- FINANCIAL & TREASURY STRIP (Retained Below Bento Fold) --}}
         <section class="grid grid-cols-1 items-stretch gap-4 pt-2 xl:grid-cols-12">
             {{-- Obsidian Treasury Anchor --}}
@@ -808,6 +809,7 @@
                 @endif
             </div>
         </section>
+        @endif
 
         {{-- Quick Modal: + Tugas Baru --}}
         <x-editorial-modal show="newTaskModal" title="Tambah Tugas Baru" subtitle="Tambahkan tugas cepat langsung ke proyek aktif." maxWidth="max-w-md">

@@ -22,6 +22,20 @@
             @endif
         </div>
 
+        <nav class="mt-5 flex flex-wrap gap-2 border-b border-[#c6bbaa] pb-3 dark:border-[#33312e]" aria-label="Tab Wiki Legal">
+            @foreach (['all' => 'Semua Dokumen', 'categories' => 'Kategori'] as $dtKey => $dtLabel)
+                <a
+                    href="{{ route('documents.index', ['tab' => $dtKey]) }}"
+                    @if ($activeTab === $dtKey) aria-current="page" @endif
+                    class="inline-flex min-h-[38px] items-center rounded-[4px] border px-3.5 text-xs font-semibold transition-colors {{ $activeTab === $dtKey
+                        ? 'border-[#171717] bg-[#171717] text-[#f2efe8] dark:border-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]'
+                        : 'border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]' }}"
+                >
+                    {{ $dtLabel }}
+                </a>
+            @endforeach
+        </nav>
+
         <div class="mt-6">
             @if ($activeTab === 'categories')
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">

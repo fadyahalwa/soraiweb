@@ -106,6 +106,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/perusahaan', [SettingsController::class, 'updateCompany'])->name('company.update');
         Route::post('/akun', [SettingsController::class, 'updateAccount'])->name('account.update');
         Route::post('/pengguna', [SettingsController::class, 'storeUser'])->name('users.store');
+        Route::patch('/pengguna/{targetUser}', [SettingsController::class, 'updateUser'])->name('users.update');
         Route::post('/permission', [SettingsController::class, 'storePermission'])->name('permissions.store');
         Route::post('/hak-akses', [SettingsController::class, 'togglePermission'])->name('permissions.toggle');
     });

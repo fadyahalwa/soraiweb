@@ -48,12 +48,14 @@ class GlobalSearchController extends Controller
             ];
         }
 
-        foreach (Invoice::where('invoice_number', 'like', $like)->limit(3)->get() as $inv) {
-            $results[] = [
-                'label' => $inv->invoice_number,
-                'meta' => 'Invoice · Rp ' . number_format((float) $inv->total, 0, ',', '.'),
-                'url' => route('finance.index', ['tab' => 'invoices', 'q' => $inv->invoice_number]),
-            ];
+        if ($request->user()?->hasFinanceAccess()) {
+            foreach (Invoice::where('invoice_number', 'like', $like)->limit(3)->get() as $inv) {
+                $results[] = [
+                    'label' => $inv->invoice_number,
+                    'meta' => 'Invoice · Rp ' . number_format((float) $inv->total, 0, ',', '.'),
+                    'url' => route('finance.index', ['tab' => 'billing', 'q' => $inv->invoice_number]),
+                ];
+            }
         }
 
         $docs = Document::where(function ($query) use ($like) {
@@ -75,7 +77,7 @@ class GlobalSearchController extends Controller
                 $results[] = [
                     'label' => $u->full_name,
                     'meta' => 'Anggota Tim · ' . $u->email,
-                    'url' => route('founders.index', ['tab' => 'employees']),
+                    'url' => route('founders.index', ['tab' => 'team']),
                 ];
             }
         }

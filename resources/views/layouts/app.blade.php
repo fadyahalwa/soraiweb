@@ -40,115 +40,67 @@
             'subs' => [],
         ],
         [
-            'id' => 'finance',
-            'label' => 'Keuangan & Pembukuan',
-            'route' => route('finance.index'),
-            'active' => request()->routeIs('finance.*'),
-            'icon' => 'wallet',
-            'show' => $canAccessFinance,
-            'subs' => [
-                ['label' => 'Ringkasan', 'url' => route('finance.index', ['tab' => 'summary']), 'tab' => 'summary'],
-                ['label' => 'Pemasukan', 'url' => route('finance.index', ['tab' => 'income']), 'tab' => 'income'],
-                ['label' => 'Pengeluaran', 'url' => route('finance.index', ['tab' => 'expense']), 'tab' => 'expense'],
-                ['label' => 'Transaksi & Rekening', 'url' => route('finance.index', ['tab' => 'transactions']), 'tab' => 'transactions'],
-                ['label' => 'Kategori Transaksi', 'url' => route('finance.index', ['tab' => 'categories']), 'tab' => 'categories'],
-                ['label' => 'Invoice', 'url' => route('finance.index', ['tab' => 'invoices']), 'tab' => 'invoices'],
-                ['label' => 'Pembayaran', 'url' => route('finance.index', ['tab' => 'payments']), 'tab' => 'payments'],
-                ['label' => 'Utang & Piutang', 'url' => route('finance.index', ['tab' => 'debts']), 'tab' => 'debts'],
-                ['label' => 'Anggaran', 'url' => route('finance.index', ['tab' => 'budgets']), 'tab' => 'budgets'],
-                ['label' => 'Keuangan Proyek', 'url' => route('finance.index', ['tab' => 'project_finances']), 'tab' => 'project_finances'],
-                ['label' => 'Modal Founder', 'url' => route('finance.index', ['tab' => 'capital']), 'tab' => 'capital'],
-                ['label' => 'Cadangan & Aset', 'url' => route('finance.index', ['tab' => 'reserves']), 'tab' => 'reserves'],
-                ['label' => 'Laporan & Laba Rugi', 'url' => route('finance.index', ['tab' => 'reports']), 'tab' => 'reports'],
-            ],
-        ],
-        [
             'id' => 'projects',
-            'label' => 'Proyek & Operasional',
+            'label' => 'Proyek',
             'route' => route('projects.index'),
-            'active' => request()->routeIs('projects.*'),
+            'active' => request()->routeIs('projects.*') || request()->routeIs('tasks.*'),
             'icon' => 'folder',
             'show' => true,
             'subs' => [
-                ['label' => 'Board Kanban', 'url' => route('projects.index', ['tab' => 'board']), 'tab' => 'board'],
-                ['label' => 'Daftar Proyek', 'url' => route('projects.index', ['tab' => 'list']), 'tab' => 'list'],
-                ['label' => 'Anggota Proyek', 'url' => route('projects.index', ['tab' => 'members']), 'tab' => 'members'],
-                ['label' => 'Tugas & Subtask', 'url' => route('projects.index', ['tab' => 'tasks']), 'tab' => 'tasks'],
-                ['label' => 'Komentar Tugas', 'url' => route('projects.index', ['tab' => 'comments']), 'tab' => 'comments'],
-                ['label' => 'Riwayat Revisi', 'url' => route('projects.index', ['tab' => 'revisions']), 'tab' => 'revisions'],
-                ['label' => 'File & Dokumentasi', 'url' => route('projects.index', ['tab' => 'files']), 'tab' => 'files'],
-                ['label' => 'Evaluasi Proyek', 'url' => route('projects.index', ['tab' => 'evaluations']), 'tab' => 'evaluations'],
+                ['label' => 'Board & Proyek', 'url' => route('projects.index', ['tab' => 'board']), 'tab' => 'board'],
+                ['label' => 'Semua Tugas', 'url' => route('projects.index', ['tab' => 'tasks']), 'tab' => 'tasks'],
             ],
         ],
         [
             'id' => 'crm',
-            'label' => 'Layanan Klien & CRM',
+            'label' => 'Klien & CRM',
             'route' => route('clients.index'),
             'active' => request()->routeIs('clients.*'),
             'icon' => 'users',
             'show' => true,
             'subs' => [
-                ['label' => 'Daftar Klien', 'url' => route('clients.index', ['tab' => 'clients']), 'tab' => 'clients'],
-                ['label' => 'Kontak Klien', 'url' => route('clients.index', ['tab' => 'contacts']), 'tab' => 'contacts'],
-                ['label' => 'Riwayat Komunikasi', 'url' => route('clients.index', ['tab' => 'communications']), 'tab' => 'communications'],
-                ['label' => 'Permintaan Layanan', 'url' => route('clients.index', ['tab' => 'requests']), 'tab' => 'requests'],
-                ['label' => 'Katalog & Paket', 'url' => route('clients.index', ['tab' => 'services']), 'tab' => 'services'],
-                ['label' => 'Proposal', 'url' => route('clients.index', ['tab' => 'proposals']), 'tab' => 'proposals'],
-                ['label' => 'Kontrak', 'url' => route('clients.index', ['tab' => 'contracts']), 'tab' => 'contracts'],
-                ['label' => 'Feedback & Komplain', 'url' => route('clients.index', ['tab' => 'feedback']), 'tab' => 'feedback'],
+                ['label' => 'Direktori Klien', 'url' => route('clients.index', ['tab' => 'clients']), 'tab' => 'clients'],
+                ['label' => 'Penawaran & Kontrak', 'url' => route('clients.index', ['tab' => 'pipeline']), 'tab' => 'pipeline'],
+                ['label' => 'Katalog Layanan', 'url' => route('clients.index', ['tab' => 'services']), 'tab' => 'services'],
+            ],
+        ],
+        [
+            'id' => 'finance',
+            'label' => 'Keuangan',
+            'route' => route('finance.index'),
+            'active' => request()->routeIs('finance.*'),
+            'icon' => 'wallet',
+            'show' => $canAccessFinance,
+            'subs' => [
+                ['label' => 'Buku Besar', 'url' => route('finance.index', ['tab' => 'ledger']), 'tab' => 'ledger'],
+                ['label' => 'Tagihan', 'url' => route('finance.index', ['tab' => 'billing']), 'tab' => 'billing'],
+                ['label' => 'Anggaran & Aset', 'url' => route('finance.index', ['tab' => 'assets']), 'tab' => 'assets'],
+                ['label' => 'Laba Rugi', 'url' => route('finance.index', ['tab' => 'reports']), 'tab' => 'reports'],
             ],
         ],
         [
             'id' => 'founders',
-            'label' => 'Founder & Payroll',
+            'label' => 'Tim & Payroll',
             'route' => route('founders.index'),
             'active' => request()->routeIs('founders.*'),
             'icon' => 'chart',
             'show' => $isFounder,
             'subs' => [
-                ['label' => 'Data Founder', 'url' => route('founders.index', ['tab' => 'founders']), 'tab' => 'founders'],
-                ['label' => 'Data Karyawan', 'url' => route('founders.index', ['tab' => 'employees']), 'tab' => 'employees'],
-                ['label' => 'Struktur & Jabatan', 'url' => route('founders.index', ['tab' => 'organization']), 'tab' => 'organization'],
-                ['label' => 'Pembagian Tugas', 'url' => route('founders.index', ['tab' => 'tasks_split']), 'tab' => 'tasks_split'],
-                ['label' => 'Kepemilikan & Modal', 'url' => route('founders.index', ['tab' => 'ownership']), 'tab' => 'ownership'],
-                ['label' => 'Bagi Hasil & Approval', 'url' => route('founders.index', ['tab' => 'distributions']), 'tab' => 'distributions'],
+                ['label' => 'Tim & Struktur', 'url' => route('founders.index', ['tab' => 'team']), 'tab' => 'team'],
+                ['label' => 'Modal & Bagi Hasil', 'url' => route('founders.index', ['tab' => 'equity']), 'tab' => 'equity'],
                 ['label' => 'Penggajian', 'url' => route('founders.index', ['tab' => 'payroll']), 'tab' => 'payroll'],
-                ['label' => 'Riwayat Pembayaran', 'url' => route('founders.index', ['tab' => 'payroll_history']), 'tab' => 'payroll_history'],
             ],
         ],
         [
-            'id' => 'documents',
-            'label' => 'Wiki Legal',
+            'id' => 'wiki_brand',
+            'label' => 'Wiki & Brand',
             'route' => route('documents.index'),
-            'active' => request()->routeIs('documents.*'),
+            'active' => request()->routeIs('documents.*') || request()->routeIs('brand.*'),
             'icon' => 'file',
             'show' => true,
-            'subs' => array_merge(
-                [
-                    ['label' => 'Semua Dokumen', 'url' => route('documents.index'), 'tab' => 'all'],
-                    ['label' => 'Kategori Dokumen', 'url' => route('documents.index', ['tab' => 'categories']), 'tab' => 'categories'],
-                ],
-                $navDocumentCategories->map(fn ($cat) => [
-                    'label' => $cat->name,
-                    'url' => route('documents.index', ['category_id' => $cat->id]),
-                    'tab' => 'cat-' . $cat->id,
-                ])->all()
-            ),
-        ],
-        [
-            'id' => 'brand',
-            'label' => 'Brand',
-            'route' => route('brand.index'),
-            'active' => request()->routeIs('brand.*'),
-            'icon' => 'palette',
-            'show' => true,
             'subs' => [
-                ['label' => 'Identitas Perusahaan', 'url' => route('brand.index', ['tab' => 'identity']), 'tab' => 'identity'],
-                ['label' => 'Logo & Variasi', 'url' => route('brand.index', ['tab' => 'logo']), 'tab' => 'logo'],
-                ['label' => 'Palet Warna', 'url' => route('brand.index', ['tab' => 'colors']), 'tab' => 'colors'],
-                ['label' => 'Tipografi', 'url' => route('brand.index', ['tab' => 'typography']), 'tab' => 'typography'],
-                ['label' => 'Brand Guideline', 'url' => route('brand.index', ['tab' => 'guidelines']), 'tab' => 'guidelines'],
-                ['label' => 'Template & Aset', 'url' => route('brand.index', ['tab' => 'templates']), 'tab' => 'templates'],
+                ['label' => 'Wiki Legal', 'url' => route('documents.index'), 'tab' => 'documents'],
+                ['label' => 'Brand Kit', 'url' => route('brand.index'), 'tab' => 'brand'],
             ],
         ],
         [
@@ -158,33 +110,20 @@
             'active' => request()->routeIs('settings.*'),
             'icon' => 'settings',
             'show' => true,
-            'subs' => [
-                ['label' => 'Profil Perusahaan', 'url' => route('settings.index', ['tab' => 'company']), 'tab' => 'company'],
-                ['label' => 'Pengaturan Akun', 'url' => route('settings.index', ['tab' => 'account']), 'tab' => 'account'],
-                ['label' => 'Manajemen Pengguna', 'url' => route('settings.index', ['tab' => 'users']), 'tab' => 'users'],
-                ['label' => 'Role & Hak Akses', 'url' => route('settings.index', ['tab' => 'roles']), 'tab' => 'roles'],
-                ['label' => 'Notifikasi', 'url' => route('settings.index', ['tab' => 'notifications']), 'tab' => 'notifications'],
-            ],
+            'subs' => [],
         ],
     ];
 
     $activeGroup = collect($navGroups)->firstWhere('active', true) ?? $navGroups[0];
-    $defaultTabs = [
-        'finance' => 'summary',
-        'projects' => 'board',
-        'crm' => 'clients',
-        'founders' => 'founders',
-        'documents' => 'all',
-        'brand' => 'identity',
-        'settings' => 'company',
-    ];
     $currentTabQuery = (string) request()->query('tab', '');
-    $effectiveTab = $currentTabQuery !== ''
-        ? $currentTabQuery
-        : ($activeGroup['id'] === 'documents' && request()->query('category_id')
-            ? 'cat-' . request()->query('category_id')
-            : ($defaultTabs[$activeGroup['id']] ?? ''));
-    $activeSubLabel = null;
+    $effectiveTab = match ($activeGroup['id']) {
+        'projects' => $currentTabQuery === 'tasks' ? 'tasks' : 'board',
+        'crm' => in_array($currentTabQuery, ['pipeline', 'requests', 'proposals', 'contracts'], true) ? 'pipeline' : ($currentTabQuery === 'services' ? 'services' : 'clients'),
+        'finance' => in_array($currentTabQuery, ['billing', 'invoices', 'payments', 'debts'], true) ? 'billing' : (in_array($currentTabQuery, ['assets', 'budgets', 'project_finances', 'reserves'], true) ? 'assets' : ($currentTabQuery === 'reports' ? 'reports' : 'ledger')),
+        'founders' => in_array($currentTabQuery, ['equity', 'ownership', 'distributions'], true) ? 'equity' : (in_array($currentTabQuery, ['payroll', 'payroll_history'], true) ? 'payroll' : 'team'),
+        'wiki_brand' => request()->routeIs('brand.*') ? 'brand' : 'documents',
+        default => '',
+    };    $activeSubLabel = null;
     if ($effectiveTab !== '') {
         $foundSub = collect($activeGroup['subs'] ?? [])->firstWhere('tab', $effectiveTab);
         $activeSubLabel = $foundSub['label'] ?? null;
@@ -694,6 +633,7 @@
         </main>
     </div>
 
+    @if ($canAccessFinance)
     {{-- Global Modal: Catat Transaksi --}}
     <x-editorial-modal show="txModalOpen" title="Catat Transaksi" subtitle="Tercatat langsung pada buku besar perusahaan." maxWidth="max-w-md">
         <form action="{{ route('finance.transactions.store') }}" method="POST" class="space-y-4">
@@ -756,6 +696,7 @@
             </button>
         </form>
     </x-editorial-modal>
+    @endif
 </div>
 </body>
 </html>

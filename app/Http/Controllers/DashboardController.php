@@ -10,6 +10,7 @@ use App\Models\Invoice;
 use App\Models\Notification;
 use App\Models\Project;
 use App\Models\ProjectTask;
+use App\Models\User;
 use App\Services\FinanceService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -30,32 +31,41 @@ class DashboardController extends Controller
             default => 6,
         };
 
+        $canAccessFinance = (bool) $request->user()?->hasFinanceAccess();
+
         $today = now()->startOfDay();
         $tomorrow = $today->copy()->addDay();
         $weekEnd = $today->copy()->addDays(6)->endOfDay();
 
-        // Task & focus metrics
-        $allTasks = ProjectTask::with(['project', 'assignee.user'])->get();
+        // Task & focus metrics (SQL aggregation + bounded query)
+        $taskAgg = ProjectTask::query()->selectRaw("
+            COUNT(*) AS total_count,
+            COALESCE(SUM(CASE WHEN status = 'done' THEN 1 ELSE 0 END), 0) AS done_count,
+            COALESCE(SUM(CASE WHEN status <> 'done' THEN 1 ELSE 0 END), 0) AS open_count,
+            COALESCE(SUM(CASE WHEN priority = 'urgent' AND status <> 'done' THEN 1 ELSE 0 END), 0) AS urgent_count
+        ")->first();
+
         $taskStats = [
-            'total' => $allTasks->count(),
-            'done' => $allTasks->where('status', 'done')->count(),
-            'open' => $allTasks->where('status', '!=', 'done')->count(),
-            'urgent' => $allTasks->where('priority', 'urgent')->where('status', '!=', 'done')->count(),
+            'total' => (int) ($taskAgg->total_count ?? 0),
+            'done' => (int) ($taskAgg->done_count ?? 0),
+            'open' => (int) ($taskAgg->open_count ?? 0),
+            'urgent' => (int) ($taskAgg->urgent_count ?? 0),
         ];
 
-        $priorityOrder = ['urgent' => 0, 'high' => 1, 'medium' => 2, 'low' => 3];
-        $focusTasks = $allTasks
+        $focusTasks = ProjectTask::with(['project', 'assignee.user'])
             ->where('status', '!=', 'done')
-            ->sortBy(function (ProjectTask $t) use ($priorityOrder) {
-                $pRank = $priorityOrder[$t->priority] ?? 4;
-                $dRank = $t->due_date ? $t->due_date->format('Ymd') : '99999999';
-                return "{$pRank}-{$dRank}-{$t->id}";
-            })
-            ->take(8)
-            ->values();
+            ->orderByRaw("CASE priority WHEN 'urgent' THEN 0 WHEN 'high' THEN 1 WHEN 'medium' THEN 2 WHEN 'low' THEN 3 ELSE 4 END")
+            ->orderByRaw('due_date IS NULL, due_date ASC')
+            ->orderBy('id')
+            ->limit(20)
+            ->get();
 
         // Project health & KPI classification
-        $allProjects = Project::with(['client', 'members.user', 'tasks'])
+        $allProjects = Project::with(['client', 'members.user'])
+            ->withCount([
+                'tasks',
+                'tasks as done_tasks_count' => fn ($q) => $q->where('status', 'done'),
+            ])
             ->where('status', '!=', 'cancelled')
             ->orderByRaw('deadline IS NULL, deadline ASC')
             ->orderByDesc('id')
@@ -106,8 +116,8 @@ class DashboardController extends Controller
             }
 
             if ($isActive) {
-                $tTotal = $p->tasks->count();
-                $tDone = $p->tasks->where('status', 'done')->count();
+                $tTotal = (int) ($p->tasks_count ?? 0);
+                $tDone = (int) ($p->done_tasks_count ?? 0);
                 $featuredProjects[] = [
                     'id' => $p->id,
                     'code' => $p->project_code,
@@ -259,11 +269,16 @@ class DashboardController extends Controller
 
         // Upcoming grouped timeline (tasks + client follow-ups)
         $timelineItems = collect();
-        foreach ($allTasks->where('status', '!=', 'done')->whereNotNull('due_date') as $t) {
+        $upcomingTasks = ProjectTask::with('project')
+            ->where('status', '!=', 'done')
+            ->whereNotNull('due_date')
+            ->where('due_date', '>=', $today->toDateString())
+            ->orderBy('due_date')
+            ->limit(15)
+            ->get();
+
+        foreach ($upcomingTasks as $t) {
             $dt = $t->due_date->copy()->startOfDay();
-            if ($dt->lt($today)) {
-                continue;
-            }
             $timelineItems->push([
                 'title' => $t->title,
                 'subtitle' => $t->project?->name ?? 'Tugas',
@@ -293,7 +308,7 @@ class DashboardController extends Controller
                 'is_today' => $dt->isSameDay($today),
                 'is_tomorrow' => $dt->isSameDay($tomorrow),
                 'is_this_week' => $dt->lte($weekEnd),
-                'url' => route('clients.index', ['tab' => 'communications']),
+                'url' => route('clients.index', ['tab' => 'clients']) . '#komunikasi',
             ]);
         }
 
@@ -304,30 +319,61 @@ class DashboardController extends Controller
             'later' => $sortedUpcoming->where('is_today', false)->where('is_tomorrow', false)->take(4)->values(),
         ];
 
-        // Financial & existing dashboard data
-        $accounts = $finance->accountsWithBalances();
-        $totalCash = (float) $accounts->sum('current_balance');
-        $currentMonth = now()->format('Y-m');
-        $summary = $finance->monthlySummary($currentMonth);
-        $cashflowHistory = $finance->cashflowHistory($chartMonths);
-        $recentTransactions = $finance->recentTransactions(5);
+        // Financial & existing dashboard data (restricted to finance-authorized roles)
+        if ($canAccessFinance) {
+            $accounts = $finance->accountsWithBalances();
+            $totalCash = (float) $accounts->sum('current_balance');
+            $currentMonth = now()->format('Y-m');
+            $summary = $finance->monthlySummary($currentMonth);
+            $cashflowHistory = $finance->cashflowHistory($chartMonths);
+            $recentTransactions = $finance->recentTransactions(5);
 
-        $periodTotals = [
-            'income' => collect($cashflowHistory['months'])->sum('income'),
-            'expense' => collect($cashflowHistory['months'])->sum('expense'),
-        ];
-        $periodTotals['net'] = $periodTotals['income'] - $periodTotals['expense'];
+            $periodTotals = [
+                'income' => collect($cashflowHistory['months'])->sum('income'),
+                'expense' => collect($cashflowHistory['months'])->sum('expense'),
+            ];
+            $periodTotals['net'] = $periodTotals['income'] - $periodTotals['expense'];
 
-        $paidInvoicesTotal = (float) Invoice::where('status', 'paid')->sum('total');
-        $paidInvoicesCount = Invoice::where('status', 'paid')->count();
-        $unpaidInvoices = Invoice::with('client')->whereIn('status', ['sent', 'partial'])->orderBy('due_date')->get();
-        $overdueInvoices = Invoice::with('client')->where('status', 'overdue')->orderBy('due_date')->get();
+            $paidInvoicesTotal = (float) Invoice::where('status', 'paid')->sum('total');
+            $paidInvoicesCount = Invoice::where('status', 'paid')->count();
+            $unpaidInvoices = Invoice::with('client')->whereIn('status', ['sent', 'partial'])->orderBy('due_date')->get();
+            $overdueInvoices = Invoice::with('client')->where('status', 'overdue')->orderBy('due_date')->get();
 
-        $dueBills = Bill::with('vendor')
-            ->whereIn('status', ['unpaid', 'partial'])
-            ->orderByRaw('due_date IS NULL, due_date ASC')
-            ->limit(4)
-            ->get();
+            $dueBills = Bill::with('vendor')
+                ->whereIn('status', ['unpaid', 'partial'])
+                ->orderByRaw('due_date IS NULL, due_date ASC')
+                ->limit(4)
+                ->get();
+
+            $invoiceSummary = [
+                'paid_count' => $paidInvoicesCount,
+                'paid_total' => $paidInvoicesTotal,
+                'unpaid_count' => $unpaidInvoices->count(),
+                'unpaid_total' => (float) $unpaidInvoices->sum('total'),
+                'overdue_count' => $overdueInvoices->count(),
+                'overdue_total' => (float) $overdueInvoices->sum('total'),
+                'pending_list' => $overdueInvoices->concat($unpaidInvoices)->take(4),
+            ];
+            $unpaidInvoicesCount = $unpaidInvoices->count() + $overdueInvoices->count();
+        } else {
+            $accounts = collect();
+            $totalCash = 0.0;
+            $summary = ['total_income' => 0.0, 'total_expense' => 0.0, 'net' => 0.0];
+            $cashflowHistory = ['months' => [], 'max_value' => 0.0, 'has_data' => false];
+            $recentTransactions = collect();
+            $periodTotals = ['income' => 0.0, 'expense' => 0.0, 'net' => 0.0];
+            $dueBills = collect();
+            $invoiceSummary = [
+                'paid_count' => 0,
+                'paid_total' => 0.0,
+                'unpaid_count' => 0,
+                'unpaid_total' => 0.0,
+                'overdue_count' => 0,
+                'overdue_total' => 0.0,
+                'pending_list' => collect(),
+            ];
+            $unpaidInvoicesCount = 0;
+        }
 
         $importantNotifs = Notification::where('user_id', $request->user()->id)
             ->whereNull('read_at')
@@ -349,10 +395,12 @@ class DashboardController extends Controller
             'prospect_clients' => Client::where('status', 'prospect')->count(),
             'open_tasks' => $taskStats['open'],
             'urgent_tasks' => $taskStats['urgent'],
-            'unpaid_invoices' => $unpaidInvoices->count() + $overdueInvoices->count(),
+            'unpaid_invoices' => $unpaidInvoicesCount,
         ];
 
         return view('dashboard', [
+            'canAccessFinance' => $canAccessFinance,
+            'navTeamUsers' => User::where('is_active', true)->orderBy('id')->limit(6)->get(['id', 'full_name', 'avatar_path']),
             'period' => $period,
             'taskStats' => $taskStats,
             'focusScore' => $focusScore,
@@ -371,15 +419,7 @@ class DashboardController extends Controller
             'cashflowHistory' => $cashflowHistory,
             'recentTransactions' => $recentTransactions,
             'currentMonthLabel' => now()->translatedFormat('F Y'),
-            'invoiceSummary' => [
-                'paid_count' => $paidInvoicesCount,
-                'paid_total' => $paidInvoicesTotal,
-                'unpaid_count' => $unpaidInvoices->count(),
-                'unpaid_total' => (float) $unpaidInvoices->sum('total'),
-                'overdue_count' => $overdueInvoices->count(),
-                'overdue_total' => (float) $overdueInvoices->sum('total'),
-                'pending_list' => $overdueInvoices->concat($unpaidInvoices)->take(4),
-            ],
+            'invoiceSummary' => $invoiceSummary,
             'dueBills' => $dueBills,
             'importantNotifs' => $importantNotifs,
             'activities' => $activities,

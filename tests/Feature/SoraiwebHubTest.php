@@ -507,4 +507,302 @@ class SoraiwebHubTest extends TestCase
         }
         $this->post('/login', ['email' => 'throttle@example.com', 'password' => 'bad'])->assertStatus(429);
     }
+
+    public function test_staff_cannot_view_financial_data_or_perform_restricted_mutations(): void
+    {
+        $founder = $this->founderUser();
+        $staffRole = Role::where('name', 'staff')->firstOrFail();
+
+        $client = Client::create([
+            'client_code' => 'CLN-SEC-001',
+            'client_type' => 'company',
+            'name' => 'Klien Privasi Audit',
+            'status' => 'active',
+        ]);
+
+        Invoice::create([
+            'client_id' => $client->id,
+            'invoice_number' => 'INV-SECRET-999',
+            'issued_at' => now()->toDateString(),
+            'subtotal' => 9000000,
+            'discount' => 0,
+            'tax_amount' => 0,
+            'total' => 9000000,
+            'status' => 'sent',
+        ]);
+
+        $project = Project::create([
+            'client_id' => $client->id,
+            'project_code' => 'SRW-SEC-01',
+            'name' => 'Proyek Privasi Audit',
+            'status' => 'in_progress',
+            'priority' => 'medium',
+            'progress_percent' => 0,
+            'budget' => 1000000,
+        ]);
+
+        $founderTask = ProjectTask::create([
+            'project_id' => $project->id,
+            'created_by' => $founder->id,
+            'title' => 'Tugas Milik Founder',
+            'status' => 'todo',
+            'priority' => 'medium',
+            'sort_order' => 1,
+        ]);
+
+        $staffUser = User::create([
+            'role_id' => $staffRole->id,
+            'username' => 'staff_audit_guard',
+            'email' => 'staff_audit_guard@soraiweb.test',
+            'password_hash' => Hash::make('secret1234'),
+            'full_name' => 'Staff Audit Guard',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($staffUser);
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertDontSee('Total Saldo Kas')
+            ->assertDontSee('Pemasukan &amp; Pengeluaran Bulanan', false);
+
+        $searchRes = $this->getJson('/cari?q=INV-SECRET-999')->assertStatus(200)->json();
+        $this->assertSame([], array_values(array_filter($searchRes, fn ($r) => str_starts_with((string) ($r['meta'] ?? ''), 'Invoice'))));
+
+        $this->getJson("/klien/{$client->id}")
+            ->assertStatus(200)
+            ->assertJsonPath('invoices', []);
+
+        $this->post('/klien', ['name' => 'Bypass Klien', 'client_type' => 'company', 'status' => 'active'])->assertStatus(403);
+        $this->post('/proyek', ['client_id' => $client->id, 'name' => 'Bypass Proyek', 'priority' => 'low', 'status' => 'planning'])->assertStatus(403);
+        $this->delete("/tugas/{$founderTask->id}")->assertStatus(403);
+    }
+
+    public function test_admin_cannot_delete_founder_only_document(): void
+    {
+        $adminRole = Role::where('name', 'admin')->first();
+        if (! $adminRole) {
+            $this->markTestSkipped('Role admin tidak tersedia pada database uji.');
+        }
+
+        $founder = $this->founderUser();
+        $catId = \App\Models\DocumentCategory::value('id') ?? \App\Models\DocumentCategory::create(['name' => 'Audit Legal'])->id;
+
+        $doc = \App\Models\Document::create([
+            'category_id' => $catId,
+            'uploaded_by' => $founder->id,
+            'title' => 'Dokumen Rahasia Founder',
+            'version' => '1.0',
+            'file_path' => 'storage/documents/nonexistent-audit.pdf',
+            'related_type' => 'company',
+            'status' => 'active',
+            'access_level' => 'founder_only',
+        ]);
+
+        $adminUser = User::create([
+            'role_id' => $adminRole->id,
+            'username' => 'admin_doc_guard',
+            'email' => 'admin_doc_guard@soraiweb.test',
+            'password_hash' => Hash::make('secret1234'),
+            'full_name' => 'Admin Doc Guard',
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($adminUser)
+            ->delete("/dokumen/{$doc->id}")
+            ->assertStatus(403);
+
+        $this->assertTrue(\App\Models\Document::where('id', $doc->id)->exists());
+    }
+
+    public function test_transaction_reversal_is_idempotent_and_equity_reversal_preserves_pnl(): void
+    {
+        $founder = $this->founderUser();
+        $this->actingAs($founder);
+
+        $finance = app(\App\Services\FinanceService::class);
+        $pnlBefore = $finance->profitLossByCategory('2025-05');
+
+        $equityTx = $finance->recordTransaction([
+            'account_id' => 1,
+            'type' => 'equity',
+            'category' => 'Modal Audit Reversal',
+            'amount' => 1000000,
+            'transaction_date' => '2025-05-10',
+            'description' => 'Modal uji reversal',
+        ], $founder->id);
+
+        $this->post("/keuangan/transaksi/{$equityTx->id}/koreksi")->assertSessionHas('success');
+        $this->post("/keuangan/transaksi/{$equityTx->id}/koreksi")->assertSessionHas('error');
+
+        $reversalTx = \App\Models\Transaction::where('reference_number', 'REV-' . $equityTx->id)->firstOrFail();
+        $this->post("/keuangan/transaksi/{$reversalTx->id}/koreksi")->assertSessionHas('error');
+
+        $pnlAfter = $finance->profitLossByCategory(now()->format('Y-m'));
+        $this->assertSame(
+            $pnlAfter['expense']->where('category_name', \App\Services\FinanceService::EQUITY_REVERSAL_CATEGORY)->count(),
+            0
+        );
+        $this->assertIsFloat($pnlBefore['total_expense']);
+    }
+
+    public function test_payroll_guards_against_cancelled_payment_and_invalid_status_transitions(): void
+    {
+        $this->actingAs($this->founderUser());
+
+        $this->post('/pendiri/payroll', [
+            'period_start' => '2032-03-01',
+            'period_end' => '2032-03-31',
+        ])->assertSessionHas('success');
+
+        $payroll = Payroll::where('period_start', '2032-03-01')->firstOrFail();
+        $detail = PayrollDetail::where('payroll_id', $payroll->id)->first();
+        if (! $detail) {
+            $this->markTestSkipped('Tidak ada karyawan aktif untuk slip payroll uji.');
+        }
+
+        // Seeded active employees may have base_salary = 0; set a non-zero slip amount first.
+        $this->patch("/pendiri/payroll/detail/{$detail->id}", [
+            'base_salary' => 3000000,
+            'bonus' => 0,
+            'deduction' => 0,
+        ])->assertSessionHas('success');
+
+        $this->patch("/pendiri/payroll/{$payroll->id}/status", ['status' => 'paid'])
+            ->assertSessionHas('error');
+        $this->assertSame('draft', $payroll->fresh()->status);
+
+        $this->patch("/pendiri/payroll/{$payroll->id}/status", ['status' => 'cancelled'])
+            ->assertSessionHas('success');
+
+        $this->post("/pendiri/payroll/detail/{$detail->id}/bayar", [
+            'account_id' => 1,
+            'paid_at' => '2032-03-31',
+        ])->assertSessionHas('error');
+
+        $this->assertFalse(\App\Models\PayrollPayment::where('payroll_detail_id', $detail->id)->exists());
+    }
+
+    public function test_reserve_allocation_transferred_requires_distinct_accounts(): void
+    {
+        $this->actingAs($this->founderUser());
+
+        $this->post('/keuangan/cadangan', [
+            'period_start' => '2033-01-01',
+            'period_end' => '2033-01-31',
+            'amount' => 500000,
+            'status' => 'transferred',
+            'account_id' => 1,
+        ])->assertSessionHasErrors('counter_account_id');
+
+        $this->post('/keuangan/cadangan', [
+            'period_start' => '2033-01-01',
+            'period_end' => '2033-01-31',
+            'amount' => 500000,
+            'status' => 'transferred',
+            'account_id' => 1,
+            'counter_account_id' => 1,
+        ])->assertSessionHasErrors('counter_account_id');
+    }
+
+    public function test_settings_brand_and_documents_render_tab_navigation(): void
+    {
+        $this->actingAs($this->founderUser());
+
+        $this->get('/pengaturan')->assertStatus(200)->assertSee('?tab=account', false);
+        $this->get('/brand')->assertStatus(200)->assertSee('?tab=logo', false);
+        $this->get('/dokumen')->assertStatus(200)->assertSee('?tab=categories', false);
+    }
+
+    public function test_security_headers_are_applied_to_web_responses(): void
+    {
+        $login = $this->get('/login');
+        $login->assertStatus(200)
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff')
+            ->assertHeader('Referrer-Policy', 'strict-origin-when-cross-origin')
+            ->assertHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+        $this->actingAs($this->founderUser());
+        $dash = $this->get('/');
+        $dash->assertStatus(200)
+            ->assertHeader('X-Frame-Options', 'SAMEORIGIN')
+            ->assertHeader('X-Content-Type-Options', 'nosniff');
+    }
+
+    public function test_founder_can_manage_user_lifecycle_and_cannot_lock_self_out(): void
+    {
+        $founder = $this->founderUser();
+        $this->actingAs($founder);
+
+        $staffRole = Role::where('name', 'staff')->firstOrFail();
+        $adminRole = Role::where('name', 'admin')->firstOrFail();
+
+        $target = User::create([
+            'role_id' => $staffRole->id,
+            'username' => 'lifecycle_target_tmp',
+            'email' => 'lifecycle_target@soraiweb.test',
+            'password_hash' => Hash::make('OldPass123!'),
+            'full_name' => 'Lifecycle Target',
+            'is_active' => true,
+        ]);
+
+        // Self-lockout guards
+        $this->patch("/pengaturan/pengguna/{$founder->id}", [
+            'role_id' => $founder->role_id,
+            'is_active' => 0,
+        ])->assertSessionHas('error');
+        $this->assertTrue((bool) $founder->fresh()->is_active);
+
+        $this->patch("/pengaturan/pengguna/{$founder->id}", [
+            'role_id' => $staffRole->id,
+            'is_active' => 1,
+        ])->assertSessionHas('error');
+        $this->assertSame($founder->role_id, $founder->fresh()->role_id);
+
+        // Update role, reset password, deactivate target
+        $this->patch("/pengaturan/pengguna/{$target->id}", [
+            'role_id' => $adminRole->id,
+            'is_active' => 0,
+            'new_password' => 'NewPass456!',
+        ])->assertSessionHas('success');
+
+        $target->refresh();
+        $this->assertSame($adminRole->id, $target->role_id);
+        $this->assertFalse((bool) $target->is_active);
+        $this->assertTrue(Hash::check('NewPass456!', $target->password_hash));
+
+        // Admin cannot manage users (403)
+        $target->update(['is_active' => true]);
+        $this->actingAs($target);
+        $this->patch("/pengaturan/pengguna/{$founder->id}", [
+            'role_id' => $staffRole->id,
+            'is_active' => 0,
+        ])->assertStatus(403);
+    }
+
+    public function test_create_user_command_and_database_seeder(): void
+    {
+        $this->seed(\Database\Seeders\DatabaseSeeder::class);
+
+        $exitCreate = \Illuminate\Support\Facades\Artisan::call('sorai:create-user', [
+            'email' => 'cli_test_founder@soraiweb.test',
+            '--name' => 'CLI Founder',
+            '--role' => 'founder',
+            '--password' => 'CliSecret123!',
+        ]);
+        $this->assertSame(0, $exitCreate);
+
+        $created = User::where('email', 'cli_test_founder@soraiweb.test')->firstOrFail();
+        $this->assertSame('founder', $created->role?->name);
+        $this->assertTrue(Hash::check('CliSecret123!', $created->password_hash));
+
+        $exitReset = \Illuminate\Support\Facades\Artisan::call('sorai:create-user', [
+            'email' => 'cli_test_founder@soraiweb.test',
+            '--reset-password' => true,
+            '--password' => 'ResetSecret999!',
+        ]);
+        $this->assertSame(0, $exitReset);
+        $this->assertTrue(Hash::check('ResetSecret999!', $created->fresh()->password_hash));
+    }
 }

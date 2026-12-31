@@ -141,6 +141,54 @@ class SettingsController extends Controller
         return redirect()->route('settings.index', ['tab' => 'users'])->with('success', "Pengguna {$user->full_name} berhasil ditambahkan.");
     }
 
+    public function updateUser(Request $request, User $targetUser): RedirectResponse
+    {
+        if (! $request->user()?->isFounder()) {
+            abort(403, 'Hanya founder atau super admin yang dapat mengelola pengguna.');
+        }
+
+        $validated = $request->validate([
+            'role_id' => ['required', 'exists:roles,id'],
+            'is_active' => ['required', 'boolean'],
+            'new_password' => ['nullable', 'string', 'min:8'],
+        ], [
+            'role_id.required' => 'Role wajib dipilih.',
+            'new_password.min' => 'Kata sandi baru minimal 8 karakter.',
+        ]);
+
+        $newRole = Role::findOrFail((int) $validated['role_id']);
+        $isActive = (bool) $validated['is_active'];
+
+        if ((int) $targetUser->id === (int) $request->user()->id) {
+            if (! $isActive) {
+                return back()->with('error', 'Anda tidak dapat menonaktifkan akun Anda sendiri.');
+            }
+            if (! in_array($newRole->name, ['super_admin', 'founder'], true)) {
+                return back()->with('error', 'Anda tidak dapat menurunkan role akun Anda sendiri.');
+            }
+        }
+
+        $updates = [
+            'role_id' => $newRole->id,
+            'is_active' => $isActive,
+        ];
+        if (! empty($validated['new_password'])) {
+            $updates['password_hash'] = Hash::make($validated['new_password']);
+        }
+
+        $targetUser->update($updates);
+
+        ActivityLogger::log(
+            $request->user()->id,
+            'update_user',
+            'user',
+            $targetUser->id,
+            "Memperbarui akun {$targetUser->full_name} (role: {$newRole->name}, aktif: " . ($isActive ? 'ya' : 'tidak') . ')'
+        );
+
+        return redirect()->route('settings.index', ['tab' => 'users'])->with('success', "Akun {$targetUser->full_name} berhasil diperbarui.");
+    }
+
     public function storePermission(Request $request): RedirectResponse
     {
         if (! $request->user()?->isFounder()) {

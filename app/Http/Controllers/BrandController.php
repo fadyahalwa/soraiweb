@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\BrandAsset;
 use App\Models\CompanyProfile;
 use App\Services\ActivityLogger;
+use App\Support\CodeGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\File;
@@ -52,6 +53,7 @@ class BrandController extends Controller
         $filePath = null;
         if ($request->hasFile('file')) {
             $file = $request->file('file');
+            CodeGenerator::assertSafeSvg($file);
             $storageDir = storage_path('brand_assets');
             File::ensureDirectoryExists($storageDir);
             $ext = strtolower($file->extension() ?: $file->getClientOriginalExtension());

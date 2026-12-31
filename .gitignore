@@ -22,6 +22,7 @@
 /legacy/file.env
 /legacy/public/uploads/
 /soraiweb-internal-management-dashboard.zip
+/soraiweb_erd.sql
 .env
 .env.*
 !.env.example

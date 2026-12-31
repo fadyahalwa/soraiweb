@@ -32,6 +32,27 @@
             @endif
         </div>
 
+        <nav class="mt-5 flex flex-wrap gap-2 border-b border-[#c6bbaa] pb-3 dark:border-[#33312e]" aria-label="Tab Brand">
+            @foreach ([
+                'identity' => 'Identitas',
+                'logo' => 'Logo',
+                'colors' => 'Palet Warna',
+                'typography' => 'Tipografi',
+                'guidelines' => 'Panduan Brand',
+                'templates' => 'Template & Aset',
+            ] as $btKey => $btLabel)
+                <a
+                    href="{{ route('brand.index', ['tab' => $btKey]) }}"
+                    @if ($activeTab === $btKey) aria-current="page" @endif
+                    class="inline-flex min-h-[38px] items-center rounded-[4px] border px-3.5 text-xs font-semibold transition-colors {{ $activeTab === $btKey
+                        ? 'border-[#171717] bg-[#171717] text-[#f2efe8] dark:border-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]'
+                        : 'border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]' }}"
+                >
+                    {{ $btLabel }}
+                </a>
+            @endforeach
+        </nav>
+
         <div class="mt-6">
             @if ($activeTab === 'identity')
                 <div class="max-w-3xl rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-6 dark:border-[#33312e] dark:bg-[#1f1e1c]">
@@ -117,9 +138,18 @@
                                         <p class="font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $item->name }}</p>
                                         <p class="text-[#66625b] dark:text-[#b5b0a6]">{{ $item->value_text ?: '-' }} · v{{ $item->version }}</p>
                                     </div>
-                                    @if ($item->file_path)
-                                        <a href="{{ route('brand.assets.download', $item) }}" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Unduh</a>
-                                    @endif
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        @if ($item->file_path)
+                                            <a href="{{ route('brand.assets.download', $item) }}" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Unduh</a>
+                                        @endif
+                                        @if ($canManage)
+                                            <button type="button" @click="editAssetUrl = @js(route('brand.assets.update', $item)); editAssetName = @js($item->name); editAssetType = @js($item->asset_type); editAssetVersion = @js($item->version ?? '1.0'); editAssetValue = @js($item->value_text ?? ''); editAssetModal = true" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Ubah</button>
+                                            <form action="{{ route('brand.assets.destroy', $item) }}" method="POST" onsubmit="return confirm('Hapus file logo ini?');" class="inline-block">
+                                                @csrf @method('DELETE')
+                                                <button type="submit" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#a63228] px-3 text-xs font-semibold text-[#a63228] hover:bg-[#a63228] hover:text-[#f2efe8] dark:border-[#f28b82] dark:text-[#f28b82]">Hapus</button>
+                                            </form>
+                                        @endif
+                                    </div>
                                 </div>
                             @endforeach
                         </div>
@@ -186,9 +216,18 @@
                                 <span class="text-[#66625b] dark:text-[#b5b0a6]">v{{ $g->version }}</span>
                             </div>
                             <p class="mt-2 leading-relaxed text-[#66625b] dark:text-[#b5b0a6]">{{ $g->value_text ?: 'Tidak ada ringkasan teks.' }}</p>
-                            @if ($g->file_path)
-                                <a href="{{ route('brand.assets.download', $g) }}" class="mt-3 inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-3 font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Unduh Panduan</a>
-                            @endif
+                            <div class="mt-3 flex flex-wrap items-center gap-2">
+                                @if ($g->file_path)
+                                    <a href="{{ route('brand.assets.download', $g) }}" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-3 font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Unduh Panduan</a>
+                                @endif
+                                @if ($canManage)
+                                    <button type="button" @click="editAssetUrl = @js(route('brand.assets.update', $g)); editAssetName = @js($g->name); editAssetType = @js($g->asset_type); editAssetVersion = @js($g->version ?? '1.0'); editAssetValue = @js($g->value_text ?? ''); editAssetModal = true" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#857a69] px-3 font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]">Ubah</button>
+                                    <form action="{{ route('brand.assets.destroy', $g) }}" method="POST" onsubmit="return confirm('Hapus panduan brand ini?');" class="inline-block">
+                                        @csrf @method('DELETE')
+                                        <button type="submit" class="inline-flex min-h-[34px] items-center rounded-[4px] border border-[#a63228] px-3 font-semibold text-[#a63228] hover:bg-[#a63228] hover:text-[#f2efe8] dark:border-[#f28b82] dark:text-[#f28b82]">Hapus</button>
+                                    </form>
+                                @endif
+                            </div>
                         </div>
                     @empty
                         <div class="rounded-[4px] border border-dashed border-[#857a69] bg-[#eae5dc] p-8 text-center text-xs text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#b5b0a6]">
@@ -228,7 +267,7 @@
                                                         <a href="{{ route('brand.assets.download', $asset) }}" class="font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">Unduh</a>
                                                     @endif
                                                     @if ($canManage)
-                                                        <button type="button" @click="editAssetUrl = '{{ route('brand.assets.update', $asset) }}'; editAssetName = '{{ addslashes($asset->name) }}'; editAssetType = '{{ $asset->asset_type }}'; editAssetVersion = '{{ addslashes($asset->version ?? '1.0') }}'; editAssetValue = '{{ addslashes($asset->value_text ?? '') }}'; editAssetModal = true" class="font-semibold text-[#171717] hover:underline dark:text-[#f2efe8]">Ubah</button>
+                                                        <button type="button" @click="editAssetUrl = @js(route('brand.assets.update', $asset)); editAssetName = @js($asset->name); editAssetType = @js($asset->asset_type); editAssetVersion = @js($asset->version ?? '1.0'); editAssetValue = @js($asset->value_text ?? ''); editAssetModal = true" class="font-semibold text-[#171717] hover:underline dark:text-[#f2efe8]">Ubah</button>
                                                         <form action="{{ route('brand.assets.destroy', $asset) }}" method="POST" onsubmit="return confirm('Hapus aset brand ini?');" class="inline-block">
                                                             @csrf @method('DELETE')
                                                             <button type="submit" class="font-semibold text-[#a63228] hover:underline dark:text-[#f28b82]">Hapus</button>

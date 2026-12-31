@@ -3,7 +3,7 @@
 @section('title', 'Pengaturan')
 
 @section('content')
-    <div x-data="{ userModal: false, permModal: false }">
+    <div x-data="{ userModal: false, permModal: false, editUserModal: false, editUserUrl: '', editUserName: '', editUserRole: '', editUserActive: '1', editUserPassword: '' }">
         <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
             <div>
                 <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Konfigurasi Sistem</p>
@@ -11,6 +11,31 @@
                 <p class="mt-1 text-xs text-[#66625b] dark:text-[#b5b0a6]">Kelola profil perusahaan, akun aktif, pengguna, matriks hak akses, dan riwayat notifikasi.</p>
             </div>
         </div>
+
+        <nav class="mt-5 flex flex-wrap gap-2 border-b border-[#c6bbaa] pb-3 dark:border-[#33312e]" aria-label="Tab Pengaturan">
+            @php
+                $settingsTabs = [
+                    ['key' => 'company', 'label' => 'Profil Perusahaan', 'show' => true],
+                    ['key' => 'account', 'label' => 'Akun Saya', 'show' => true],
+                    ['key' => 'users', 'label' => 'Pengguna', 'show' => $canManageCompany],
+                    ['key' => 'roles', 'label' => 'Role & Hak Akses', 'show' => $canManageRbac],
+                    ['key' => 'notifications', 'label' => 'Notifikasi', 'show' => true],
+                ];
+            @endphp
+            @foreach ($settingsTabs as $st)
+                @if ($st['show'])
+                    <a
+                        href="{{ route('settings.index', ['tab' => $st['key']]) }}"
+                        @if ($activeTab === $st['key']) aria-current="page" @endif
+                        class="inline-flex min-h-[38px] items-center rounded-[4px] border px-3.5 text-xs font-semibold transition-colors {{ $activeTab === $st['key']
+                            ? 'border-[#171717] bg-[#171717] text-[#f2efe8] dark:border-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]'
+                            : 'border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]' }}"
+                    >
+                        {{ $st['label'] }}
+                    </a>
+                @endif
+            @endforeach
+        </nav>
 
         <div class="mt-6">
             @if ($activeTab === 'company')
@@ -121,6 +146,9 @@
                                             <th class="px-3 py-2.5">Role</th>
                                             <th class="px-3 py-2.5">Login Terakhir</th>
                                             <th class="px-4 py-2.5 text-right">Status</th>
+                                            @if ($canManageRbac)
+                                                <th class="px-4 py-2.5 text-right">Aksi</th>
+                                            @endif
                                         </tr>
                                     </thead>
                                     <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
@@ -138,6 +166,17 @@
                                                         {{ $u->is_active ? 'Aktif' : 'Nonaktif' }}
                                                     </span>
                                                 </td>
+                                                @if ($canManageRbac)
+                                                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                                                        <button
+                                                            type="button"
+                                                            @click="editUserUrl = @js(route('settings.users.update', $u)); editUserName = @js($u->full_name); editUserRole = @js((string) $u->role_id); editUserActive = @js($u->is_active ? '1' : '0'); editUserPassword = ''; editUserModal = true"
+                                                            class="min-h-[32px] rounded-[4px] border border-[#857a69] px-2.5 text-[11px] font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:text-[#f2efe8]"
+                                                        >
+                                                            Kelola
+                                                        </button>
+                                                    </td>
+                                                @endif
                                             </tr>
                                         @endforeach
                                     </tbody>
@@ -273,6 +312,35 @@
                         </div>
                     </div>
                     <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Pengguna</button>
+                </form>
+            </x-editorial-modal>
+
+            <x-editorial-modal show="editUserModal" title="Kelola Pengguna" subtitle="Ubah role, status aktif, atau reset kata sandi pengguna.">
+                <form :action="editUserUrl" method="POST" class="space-y-4">
+                    @csrf @method('PATCH')
+                    <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Pengguna: <strong class="text-[#171717] dark:text-[#f2efe8]" x-text="editUserName"></strong></p>
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                        <div>
+                            <label for="eu-role" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Role</label>
+                            <select id="eu-role" name="role_id" x-model="editUserRole" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                                @foreach ($roles as $r)
+                                    <option value="{{ $r->id }}">{{ $r->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div>
+                            <label for="eu-active" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Status Akun</label>
+                            <select id="eu-active" name="is_active" x-model="editUserActive" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                                <option value="1">Aktif</option>
+                                <option value="0">Nonaktif</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="eu-pass" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Reset Kata Sandi (Opsional)</label>
+                        <input id="eu-pass" name="new_password" type="password" minlength="8" x-model="editUserPassword" placeholder="Kosongkan jika tidak diubah" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] placeholder:text-[#66625b] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8] dark:placeholder:text-[#b5b0a6]">
+                    </div>
+                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Perubahan</button>
                 </form>
             </x-editorial-modal>
 

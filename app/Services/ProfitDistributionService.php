@@ -99,11 +99,11 @@ class ProfitDistributionService
             $netProfit = (float) DB::selectOne("
                 SELECT
                     COALESCE(SUM(CASE WHEN t.transaction_type = 'income' THEN t.amount ELSE 0 END), 0) -
-                    COALESCE(SUM(CASE WHEN t.transaction_type = 'expense' AND tc.name <> 'Pembagian Laba Founder' THEN t.amount ELSE 0 END), 0) AS net_profit
+                    COALESCE(SUM(CASE WHEN t.transaction_type = 'expense' AND tc.name NOT IN ('Pembagian Laba Founder', ?) THEN t.amount ELSE 0 END), 0) AS net_profit
                 FROM transactions t
                 INNER JOIN transaction_categories tc ON tc.id = t.category_id
                 WHERE t.transaction_date BETWEEN ? AND ?
-            ", [$startDate, $endDate])->net_profit;
+            ", [FinanceService::EQUITY_REVERSAL_CATEGORY, $startDate, $endDate])->net_profit;
 
             if ($netProfit <= 0) {
                 throw new RuntimeException('Tidak ada laba bersih positif pada periode tersebut.');
@@ -176,6 +176,10 @@ class ProfitDistributionService
                             'status' => 'pending',
                         ]);
                     }
+                }
+
+                if (CompanyReserveAllocation::where('period_start', $startDate)->where('period_end', $endDate)->lockForUpdate()->exists()) {
+                    throw new RuntimeException('Alokasi dana cadangan untuk periode ini sudah tercatat sebelumnya. Gunakan periode lain atau selesaikan alokasi tersebut terlebih dahulu.');
                 }
 
                 CompanyReserveAllocation::create([
@@ -266,8 +270,12 @@ class ProfitDistributionService
         });
     }
 
-    public function executePeriod(string $period, int $userId): void
-    {
+    public function executePeriod(
+        string $period,
+        int $userId,
+        ?int $sourceAccountId = null,
+        ?int $reserveAccountId = null
+    ): void {
         if (! preg_match('/^(\d{4})-(\d{2})$/', $period, $m) || ! checkdate((int) $m[2], 1, (int) $m[1])) {
             throw new RuntimeException('Format periode tidak valid.');
         }
@@ -279,14 +287,34 @@ class ProfitDistributionService
             throw new RuntimeException('Periode ini belum berakhir.');
         }
 
-        DB::transaction(function () use ($period, $startDate, $endDate, $userId) {
-            $accounts = FinancialAccount::whereIn('id', [1, 2])
+        DB::transaction(function () use ($period, $startDate, $endDate, $userId, $sourceAccountId, $reserveAccountId) {
+            if ($sourceAccountId !== null && $reserveAccountId !== null) {
+                $sourceId = $sourceAccountId;
+                $reserveId = $reserveAccountId;
+            } else {
+                $activeIds = FinancialAccount::where('is_active', true)->orderBy('id')->pluck('id')->all();
+                if (in_array(1, $activeIds, true) && in_array(2, $activeIds, true)) {
+                    $sourceId = 1;
+                    $reserveId = 2;
+                } elseif (count($activeIds) >= 2) {
+                    $sourceId = (int) $activeIds[0];
+                    $reserveId = (int) $activeIds[1];
+                } else {
+                    throw new RuntimeException('Minimal dua rekening aktif diperlukan untuk pencairan bagi hasil dan dana cadangan.');
+                }
+            }
+
+            if ($sourceId <= 0 || $reserveId <= 0 || $sourceId === $reserveId) {
+                throw new RuntimeException('Rekening Kas Operasional dan Dana Cadangan harus berbeda.');
+            }
+
+            $accounts = FinancialAccount::whereIn('id', [$sourceId, $reserveId])
                 ->orderBy('id')
                 ->lockForUpdate()
                 ->get()
                 ->keyBy('id');
 
-            if (! isset($accounts[1], $accounts[2]) || ! $accounts[1]->is_active || ! $accounts[2]->is_active) {
+            if (! isset($accounts[$sourceId], $accounts[$reserveId]) || ! $accounts[$sourceId]->is_active || ! $accounts[$reserveId]->is_active) {
                 throw new RuntimeException('Rekening Kas Operasional atau Dana Cadangan tidak aktif.');
             }
 
@@ -331,17 +359,17 @@ class ProfitDistributionService
 
             $balance = (float) DB::selectOne("
                 SELECT
-                    COALESCE((SELECT opening_balance FROM financial_accounts WHERE id = 1), 0) +
+                    COALESCE((SELECT opening_balance FROM financial_accounts WHERE id = ?), 0) +
                     COALESCE(SUM(
                         CASE
-                            WHEN transaction_type IN ('income', 'equity') AND account_id = 1 THEN amount
-                            WHEN transaction_type = 'transfer' AND counter_account_id = 1 THEN amount
-                            WHEN transaction_type IN ('expense', 'transfer') AND account_id = 1 THEN -amount
+                            WHEN transaction_type IN ('income', 'equity') AND account_id = ? THEN amount
+                            WHEN transaction_type = 'transfer' AND counter_account_id = ? THEN amount
+                            WHEN transaction_type IN ('expense', 'transfer') AND account_id = ? THEN -amount
                             ELSE 0
                         END
                     ), 0) AS balance
                 FROM transactions
-            ")->balance;
+            ", [$sourceId, $sourceId, $sourceId, $sourceId])->balance;
 
             if ((int) round($balance * 100) < $requiredCents) {
                 throw new RuntimeException('Saldo Kas Operasional tidak mencukupi untuk pencairan.');
@@ -365,7 +393,7 @@ class ProfitDistributionService
 
             foreach ($distributions as $distribution) {
                 $tx = Transaction::create([
-                    'account_id' => 1,
+                    'account_id' => $sourceId,
                     'category_id' => $payoutCategory->id,
                     'created_by' => $userId,
                     'transaction_date' => $today,
@@ -377,14 +405,14 @@ class ProfitDistributionService
 
                 $distribution->update([
                     'status' => 'paid',
-                    'account_id' => 1,
+                    'account_id' => $sourceId,
                     'transaction_id' => $tx->id,
                     'distribution_date' => $today,
                 ]);
             }
 
             $reserveTx = Transaction::create([
-                'account_id' => 1,
+                'account_id' => $sourceId,
                 'category_id' => $transferCategory->id,
                 'created_by' => $userId,
                 'transaction_date' => $today,
@@ -392,12 +420,12 @@ class ProfitDistributionService
                 'amount' => number_format($reserveCents / 100, 2, '.', ''),
                 'description' => 'Alokasi dana cadangan periode ' . $period,
                 'reference_number' => 'RSV-' . str_replace('-', '', $period),
-                'counter_account_id' => 2,
+                'counter_account_id' => $reserveId,
             ]);
 
             $reserve->update([
                 'status' => 'transferred',
-                'account_id' => 2,
+                'account_id' => $reserveId,
                 'transaction_id' => $reserveTx->id,
                 'allocation_date' => $today,
             ]);

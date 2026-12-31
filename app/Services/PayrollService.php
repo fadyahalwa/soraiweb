@@ -98,10 +98,15 @@ class PayrollService
     public function payPayrollDetail(PayrollDetail $detail, int $accountId, string $paidAt, int $userId): PayrollPayment
     {
         return DB::transaction(function () use ($detail, $accountId, $paidAt, $userId) {
-            $detail->loadMissing(['payroll', 'employee.user', 'payments']);
+            $locked = PayrollDetail::where('id', $detail->id)->lockForUpdate()->firstOrFail();
+            $locked->load(['payroll', 'employee.user']);
 
-            $paidSoFar = (float) $detail->payments->sum('amount');
-            $remaining = round((float) $detail->net_salary - $paidSoFar, 2);
+            if ($locked->payroll && $locked->payroll->status === 'cancelled') {
+                throw new RuntimeException('Periode payroll yang dibatalkan tidak dapat dibayarkan.');
+            }
+
+            $paidSoFar = (float) $locked->payments()->sum('amount');
+            $remaining = round((float) $locked->net_salary - $paidSoFar, 2);
             if ($remaining <= 0) {
                 throw new RuntimeException('Slip payroll anggota ini sudah dibayar lunas.');
             }
@@ -116,7 +121,7 @@ class PayrollService
                 ['description' => 'Pembayaran gaji, bonus, dan tunjangan tim', 'is_active' => true]
             );
 
-            $empName = $detail->employee?->user?->full_name ?? $detail->employee?->employee_code ?? 'Karyawan';
+            $empName = $locked->employee?->user?->full_name ?? $locked->employee?->employee_code ?? 'Karyawan';
             $ref = 'PAYR-' . now()->format('YmdHis') . '-' . random_int(100, 999);
 
             $tx = Transaction::create([
@@ -131,14 +136,14 @@ class PayrollService
             ]);
 
             $payment = PayrollPayment::create([
-                'payroll_detail_id' => $detail->id,
+                'payroll_detail_id' => $locked->id,
                 'account_id' => $account->id,
                 'transaction_id' => $tx->id,
                 'paid_at' => $paidAt,
                 'amount' => $remaining,
             ]);
 
-            $payroll = $detail->payroll;
+            $payroll = $locked->payroll;
             if ($payroll) {
                 $details = PayrollDetail::with('payments')->where('payroll_id', $payroll->id)->get();
                 $allPaid = $details->every(function (PayrollDetail $d) {
