@@ -42,6 +42,8 @@ class SoraiwebHubTest extends TestCase
         $response = $this->get('/login');
         $response->assertStatus(200);
         $response->assertSee('SORAIWEB');
+        $response->assertSee('SORAIWEB Internal');
+        $response->assertSee('favicon.svg', false);
         $response->assertSee('_token', false);
     }
 
@@ -804,5 +806,66 @@ class SoraiwebHubTest extends TestCase
         ]);
         $this->assertSame(0, $exitReset);
         $this->assertTrue(Hash::check('ResetSecret999!', $created->fresh()->password_hash));
+    }
+
+    public function test_brand_logo_svg_assets_and_mark_render(): void
+    {
+        $svgFiles = [
+            public_path('favicon.svg'),
+            public_path('brand-assets/soraiweb-mark-obsidian.svg'),
+            public_path('brand-assets/soraiweb-mark-ivory.svg'),
+            public_path('brand-assets/soraiweb-mark-bronze.svg'),
+            public_path('brand-assets/soraiweb-lockup-light.svg'),
+            public_path('brand-assets/soraiweb-lockup-dark.svg'),
+            public_path('brand-assets/soraiweb-pattern-grid.svg'),
+        ];
+
+        $masterPath = 'M2 2H30V6H6V14H14V18H2Z';
+
+        foreach ($svgFiles as $file) {
+            $this->assertFileExists($file, "Missing SVG asset: {$file}");
+            $size = filesize($file);
+            $this->assertGreaterThan(0, $size);
+            $this->assertLessThan(60 * 1024, $size, "SVG exceeds 60 KB budget: {$file}");
+
+            $content = (string) file_get_contents($file);
+            $this->assertStringContainsString($masterPath, $content, "Master path missing in {$file}");
+            $this->assertDoesNotMatchRegularExpression('/<\s*script\b|javascript\s*:|\bon[a-z]+\s*=|<\s*foreignObject\b/i', $content);
+
+            $prev = libxml_use_internal_errors(true);
+            $xml = simplexml_load_string($content);
+            libxml_clear_errors();
+            libxml_use_internal_errors($prev);
+            $this->assertNotFalse($xml, "Invalid XML in SVG asset: {$file}");
+            $this->assertSame('svg', $xml->getName(), "Root element must be svg in {$file}");
+        }
+
+        $login = $this->get('/login');
+        $login->assertStatus(200)
+            ->assertSee($masterPath, false)
+            ->assertDontSee('>SW<', false);
+
+        $this->actingAs($this->founderUser());
+
+        $this->get('/')
+            ->assertStatus(200)
+            ->assertSee($masterPath, false)
+            ->assertDontSee('>SW<', false);
+
+        $this->get('/brand?tab=identity')
+            ->assertStatus(200)
+            ->assertSee($masterPath, false)
+            ->assertDontSee('>SW<', false);
+
+        $brandLogo = $this->get('/brand?tab=logo');
+        $brandLogo->assertStatus(200)
+            ->assertSee($masterPath, false)
+            ->assertSee('brand-assets/soraiweb-lockup-light.svg', false)
+            ->assertSee('brand-assets/soraiweb-lockup-dark.svg', false)
+            ->assertSee('brand-assets/soraiweb-mark-obsidian.svg', false)
+            ->assertSee('brand-assets/soraiweb-mark-ivory.svg', false)
+            ->assertSee('brand-assets/soraiweb-mark-bronze.svg', false)
+            ->assertSee('brand-assets/soraiweb-pattern-grid.svg', false)
+            ->assertDontSee('>SW<', false);
     }
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 40" width="220" height="40">
+  <g fill="#336699" transform="translate(4 4)">
+    <path d="M2 2H30V6H6V14H14V18H2Z"/>
+    <path d="M30 30H2V26H26V18H18V14H30Z"/>
+  </g>
+  <text x="48" y="27" fill="#336699" font-family="'General Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="20" font-weight="600" letter-spacing="1.8">SORAIWEB</text>
+</svg>

@@ -4,13 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Dashboard') | Soraistudio Internal</title>
+    <title>@yield('title', 'Dashboard') | {{ $navCompanyProfile?->brand_name ?: 'SORAIWEB' }} Internal</title>
+    <link rel="icon" type="image/svg+xml" href="{{ asset('favicon.svg') }}">
     <link rel="preload" href="{{ asset('fonts/general-sans-500.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" href="{{ asset('fonts/manrope-normal-400.woff2') }}" as="font" type="font/woff2" crossorigin>
     <script>
         (function () {
             try {
-                // Warm Ivory light is default (DESIGN.md v1.1 §3.2); toggle switches to Obsidian dark
+                // Lemon Chiffon light is default; toggle switches to Baltic Blue dark
                 if (localStorage.getItem('sorai_theme') === 'dark') {
                     document.documentElement.classList.add('dark');
                 }
@@ -19,7 +20,7 @@
     </script>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
-<body class="min-h-screen bg-[#f2efe8] text-[#171717] dark:bg-[#171717] dark:text-[#f2efe8]">
+<body class="min-h-screen bg-[#fff6ca] text-[#336699] dark:bg-[#336699] dark:text-[#fff6ca]">
 @php
     $user = auth()->user();
     $isFounder = $user?->isFounder() ?? false;
@@ -185,7 +186,7 @@
     @keydown.escape.window="mobileNavOpen = false; profileOpen = false; notifOpen = false; searchOpen = false; txModalOpen = false"
     class="min-h-screen lg:flex"
 >
-    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[4px] focus:bg-[#171717] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#f2efe8] dark:focus:bg-[#f2efe8] dark:focus:text-[#171717]">
+    <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-[4px] focus:bg-[#336699] focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-[#fff6ca] dark:focus:bg-[#fff6ca] dark:focus:text-[#336699]">
         Lewati ke konten utama
     </a>
 
@@ -194,30 +195,30 @@
         x-show="mobileNavOpen"
         x-cloak
         @click="mobileNavOpen = false"
-        class="fixed inset-0 z-40 bg-[#171717]/65 lg:hidden"
+        class="sorai-glass-backdrop fixed inset-0 z-40 bg-[#336699]/65 lg:hidden"
         aria-hidden="true"
     ></div>
 
     {{-- Architectural Sidebar (256px) --}}
     <aside
-        :class="mobileNavOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
-        class="fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col justify-between border-r border-[#c6bbaa] bg-[#eae5dc] px-3.5 py-5 transition-transform duration-200 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:shrink-0 dark:border-[#33312e] dark:bg-[#1f1e1c]"
+        :class="mobileNavOpen ? 'translate-x-0 visible' : '-translate-x-full invisible lg:translate-x-0 lg:visible'"
+        class="sorai-neu-sidebar fixed inset-y-0 left-0 z-50 flex w-[256px] flex-col justify-between border-r border-[#dfd295] bg-[#f5e9b2] px-3.5 py-5 transition-transform duration-200 lg:sticky lg:top-0 lg:z-20 lg:h-screen lg:shrink-0 dark:border-[#4b79a6] dark:bg-[#2a5682]"
         aria-label="Navigasi utama"
     >
         <div class="flex min-h-0 flex-1 flex-col gap-5">
             {{-- Architectural Wordmark --}}
             <div class="flex items-center justify-between px-1.5">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 rounded-[2px]">
-                    <span class="font-heading grid h-8 w-8 shrink-0 place-items-center rounded-[2px] border border-[#171717] text-[11px] font-semibold tracking-tight text-[#171717] dark:border-[#f2efe8] dark:text-[#f2efe8]">SW</span>
+                    <x-brand-mark class="h-7 w-7 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
                     <span class="min-w-0 leading-tight">
-                        <span class="font-heading block truncate text-sm font-semibold tracking-[0.06em] text-[#171717] uppercase dark:text-[#f2efe8]">{{ $brandLabel }}</span>
-                        <span class="block truncate text-[11px] text-[#66625b] dark:text-[#b5b0a6]">{{ $legalLabel }}</span>
+                        <span class="font-heading block truncate text-sm font-semibold tracking-[0.06em] text-[#336699] uppercase dark:text-[#fff6ca]">{{ $brandLabel }}</span>
+                        <span class="block truncate text-[11px] text-[#466482] dark:text-[#d6e4f2]">{{ $legalLabel }}</span>
                     </span>
                 </a>
                 <button
                     type="button"
                     @click="mobileNavOpen = false"
-                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#857a69] text-xs font-semibold text-[#171717] lg:hidden dark:border-[#8b877e] dark:text-[#f2efe8]"
+                    class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#617c96] text-xs font-semibold text-[#336699] lg:hidden dark:border-[#9ec2e6] dark:text-[#fff6ca]"
                     aria-label="Tutup menu navigasi"
                 >
                     Tutup
@@ -235,8 +236,8 @@
                                     href="{{ $group['route'] }}"
                                     @if ($group['active']) aria-current="page" @endif
                                     class="font-heading flex min-h-[40px] min-w-0 flex-1 items-center gap-2.5 rounded-[4px] px-2.5 py-1.5 text-[13px] transition-colors duration-150 {{ $group['active']
-                                        ? 'bg-[#171717] font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]'
-                                        : 'font-medium text-[#171717] hover:bg-[#f2efe8] dark:text-[#b5b0a6] dark:hover:bg-[#171717] dark:hover:text-[#f2efe8]' }}"
+                                        ? 'bg-[#336699] font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]'
+                                        : 'font-medium text-[#336699] hover:bg-[#fff6ca] dark:text-[#d6e4f2] dark:hover:bg-[#336699] dark:hover:text-[#fff6ca]' }}"
                                 >
                                     <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                         @switch($group['icon'])
@@ -291,10 +292,11 @@
                                 @if ($hasSubs)
                                     <button
                                         type="button"
+                                        data-no-press
                                         @click="toggleGroup('{{ $group['id'] }}')"
                                         :aria-expanded="(openGroup === '{{ $group['id'] }}').toString()"
                                         aria-label="Toggle submenu {{ $group['label'] }}"
-                                        class="inline-flex h-[40px] w-7 shrink-0 items-center justify-center rounded-[4px] text-[#66625b] hover:bg-[#f2efe8] hover:text-[#171717] dark:text-[#b5b0a6] dark:hover:bg-[#171717] dark:hover:text-[#f2efe8]"
+                                        class="inline-flex h-[40px] w-7 shrink-0 items-center justify-center rounded-[4px] text-[#466482] hover:bg-[#fff6ca] hover:text-[#336699] dark:text-[#d6e4f2] dark:hover:bg-[#336699] dark:hover:text-[#fff6ca]"
                                     >
                                         <svg :class="openGroup === '{{ $group['id'] }}' ? 'rotate-180' : ''" class="h-3.5 w-3.5 transition-transform duration-150" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                             <path d="m6 9 6 6 6-6"></path>
@@ -307,7 +309,7 @@
                                 <ul
                                     x-show="openGroup === '{{ $group['id'] }}'"
                                     x-cloak
-                                    class="mt-1 ml-4 space-y-0.5 border-l border-[#c6bbaa] pl-2.5 dark:border-[#33312e]"
+                                    class="mt-1 ml-4 space-y-0.5 border-l border-[#dfd295] pl-2.5 dark:border-[#4b79a6]"
                                 >
                                     @foreach ($group['subs'] as $sub)
                                         @php
@@ -317,8 +319,8 @@
                                             <a
                                                 href="{{ $sub['url'] }}"
                                                 class="flex min-h-[32px] items-center rounded-[2px] px-2 text-xs whitespace-nowrap transition-colors duration-150 {{ $isSubActive
-                                                    ? 'bg-[#f2efe8] font-semibold text-[#735e46] dark:bg-[#171717] dark:text-[#a18c72]'
-                                                    : 'font-medium text-[#66625b] hover:bg-[#f2efe8] hover:text-[#171717] dark:text-[#b5b0a6] dark:hover:bg-[#171717] dark:hover:text-[#f2efe8]' }}"
+                                                    ? 'bg-[#fff6ca] font-semibold text-[#204b75] dark:bg-[#336699] dark:text-[#ffe885]'
+                                                    : 'font-medium text-[#466482] hover:bg-[#fff6ca] hover:text-[#336699] dark:text-[#d6e4f2] dark:hover:bg-[#336699] dark:hover:text-[#fff6ca]' }}"
                                             >
                                                 <span class="truncate">{{ $sub['label'] }}</span>
                                             </a>
@@ -333,12 +335,13 @@
         </div>
 
         {{-- Bottom Logout Anchor --}}
-        <div class="mt-3 border-t border-[#c6bbaa] pt-3 dark:border-[#33312e]">
+        <div class="mt-3 border-t border-[#dfd295] pt-3 dark:border-[#4b79a6]">
             <form action="{{ route('logout') }}" method="POST">
                 @csrf
                 <button
                     type="submit"
-                    class="flex min-h-[40px] w-full items-center gap-2.5 rounded-[4px] px-2.5 text-sm font-medium text-[#171717] hover:bg-[#f2efe8] dark:text-[#b5b0a6] dark:hover:bg-[#171717] dark:hover:text-[#f2efe8]"
+                    data-no-press
+                    class="flex min-h-[40px] w-full items-center gap-2.5 rounded-[4px] px-2.5 text-sm font-medium text-[#336699] hover:bg-[#fff6ca] dark:text-[#d6e4f2] dark:hover:bg-[#336699] dark:hover:text-[#fff6ca]"
                 >
                     <svg class="h-[17px] w-[17px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                         <path d="M9 21H5V3h4"></path>
@@ -353,22 +356,22 @@
 
     {{-- Right Shell (Top Bar + Main Content) --}}
     <div class="flex min-w-0 flex-1 flex-col">
-        <header class="sticky top-0 z-20 border-b border-[#c6bbaa] bg-[#f2efe8] dark:border-[#33312e] dark:bg-[#171717]">
+        <header class="sorai-glass-bar sticky top-0 z-20 border-b border-[#dfd295] bg-[#fff6ca] dark:border-[#4b79a6] dark:bg-[#336699]">
             <div class="flex h-16 items-center justify-between gap-3 px-4 sm:px-6 lg:px-8">
                 <div class="flex min-w-0 items-center gap-3">
                     <button
                         type="button"
                         @click="mobileNavOpen = true"
-                        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm font-semibold text-[#171717] hover:bg-[#eae5dc] lg:hidden dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8]"
+                        class="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm font-semibold text-[#336699] hover:bg-[#f5e9b2] lg:hidden dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca]"
                         aria-label="Buka menu navigasi"
                     >
                         Menu
                     </button>
 
-                    <div class="hidden min-w-0 items-center gap-2 text-xs text-[#66625b] sm:flex dark:text-[#b5b0a6]">
-                        <span class="font-heading font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $brandLabel }}</span>
+                    <div class="hidden min-w-0 items-center gap-2 text-xs text-[#466482] sm:flex dark:text-[#d6e4f2]">
+                        <span class="font-heading font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $brandLabel }}</span>
                         <span aria-hidden="true">/</span>
-                        <span class="truncate font-medium text-[#171717] dark:text-[#f2efe8]">{{ $activeGroup['label'] }}</span>
+                        <span class="truncate font-medium text-[#336699] dark:text-[#fff6ca]">{{ $activeGroup['label'] }}</span>
                         @if ($activeSubLabel)
                             <span aria-hidden="true" class="hidden xl:inline">/</span>
                             <span class="hidden truncate xl:inline">{{ $activeSubLabel }}</span>
@@ -382,7 +385,7 @@
                         type="button"
                         @click="mobileSearchOpen = !mobileSearchOpen"
                         aria-label="Cari"
-                        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] md:hidden dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]"
+                        class="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#617c96] bg-transparent text-[#336699] hover:bg-[#f5e9b2] md:hidden dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#2a5682]"
                     >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <circle cx="11" cy="11" r="7"></circle>
@@ -394,7 +397,7 @@
                     <div class="relative hidden w-64 md:block lg:w-72" @click.outside="searchOpen = false">
                         <form action="{{ $searchAction }}" method="GET">
                             <label for="global-search" class="sr-only">Pencarian global</label>
-                            <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#66625b] dark:text-[#b5b0a6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <svg class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#466482] dark:text-[#d6e4f2]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <circle cx="11" cy="11" r="7"></circle>
                                 <path d="m20 20-3.5-3.5"></path>
                             </svg>
@@ -407,25 +410,25 @@
                                 @focus="if (searchQuery.trim()) searchOpen = true"
                                 placeholder="Cari proyek, klien, invoice..."
                                 autocomplete="off"
-                                class="min-h-[40px] w-full rounded-[4px] border border-[#857a69] bg-[#eae5dc]/60 pr-3 pl-9 text-xs text-[#171717] placeholder:text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8] dark:placeholder:text-[#b5b0a6]"
+                                class="min-h-[40px] w-full rounded-[4px] border border-[#617c96] bg-[#f5e9b2]/60 pr-3 pl-9 text-xs text-[#336699] placeholder:text-[#466482] dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca] dark:placeholder:text-[#d6e4f2]"
                             >
                         </form>
                         <div
                             x-show="searchOpen && searchQuery.trim() !== ''"
                             x-cloak
-                            class="absolute left-0 right-0 top-full z-40 mt-1.5 rounded-[4px] border border-[#857a69] bg-[#f2efe8] py-1 shadow-lg dark:border-[#8b877e] dark:bg-[#1f1e1c]"
+                            class="sorai-glass-popover absolute left-0 right-0 top-full z-40 mt-1.5 rounded-[10px] border border-[#617c96] bg-[#fff6ca] py-1 shadow-lg dark:border-[#9ec2e6] dark:bg-[#2a5682]"
                         >
-                            <div x-show="searchLoading" class="px-3 py-3 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Mencari...</div>
-                            <div x-show="!searchLoading && searchResults.length === 0" class="px-3 py-3 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">
+                            <div x-show="searchLoading" class="px-3 py-3 text-center text-xs text-[#466482] dark:text-[#d6e4f2]">Mencari...</div>
+                            <div x-show="!searchLoading && searchResults.length === 0" class="px-3 py-3 text-center text-xs text-[#466482] dark:text-[#d6e4f2]">
                                 Tidak ada hasil ditemukan.
                             </div>
                             <template x-for="(item, idx) in searchResults" :key="idx">
                                 <a
                                     :href="item.url"
-                                    class="block px-3 py-2 hover:bg-[#eae5dc] dark:hover:bg-[#171717]"
+                                    class="block px-3 py-2 hover:bg-[#f5e9b2] dark:hover:bg-[#336699]"
                                 >
-                                    <span class="block truncate text-xs font-semibold text-[#171717] dark:text-[#f2efe8]" x-text="item.label"></span>
-                                    <span class="block truncate text-[11px] text-[#66625b] dark:text-[#b5b0a6]" x-text="item.meta"></span>
+                                    <span class="block truncate text-xs font-semibold text-[#336699] dark:text-[#fff6ca]" x-text="item.label"></span>
+                                    <span class="block truncate text-[11px] text-[#466482] dark:text-[#d6e4f2]" x-text="item.meta"></span>
                                 </a>
                             </template>
                         </div>
@@ -438,14 +441,14 @@
                             @click="notifOpen = !notifOpen"
                             :aria-expanded="notifOpen.toString()"
                             aria-label="Notifikasi"
-                            class="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] sm:min-h-[40px] sm:min-w-[40px] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]"
+                            class="relative inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-[4px] border border-[#617c96] bg-transparent text-[#336699] hover:bg-[#f5e9b2] sm:min-h-[40px] sm:min-w-[40px] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#2a5682]"
                         >
                             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                 <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
                                 <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
                             </svg>
                             @if ($navUnreadNotificationsCount > 0)
-                                <span class="absolute -top-1 -right-1 grid min-h-[18px] min-w-[18px] place-items-center rounded-[2px] bg-[#171717] px-1 text-[10px] font-semibold text-[#f2efe8] tabular-nums dark:bg-[#f2efe8] dark:text-[#171717]">
+                                <span class="absolute -top-1 -right-1 grid min-h-[18px] min-w-[18px] place-items-center rounded-[2px] bg-[#336699] px-1 text-[10px] font-semibold text-[#fff6ca] tabular-nums dark:bg-[#fff6ca] dark:text-[#336699]">
                                     {{ $navUnreadNotificationsCount }}
                                 </span>
                             @endif
@@ -454,41 +457,47 @@
                         <div
                             x-show="notifOpen"
                             x-cloak
-                            class="absolute right-0 mt-2 w-80 rounded-[4px] border border-[#857a69] bg-[#f2efe8] shadow-lg sm:w-96 dark:border-[#8b877e] dark:bg-[#1f1e1c]"
+                            x-transition:enter="sorai-popover-enter"
+                            x-transition:enter-start="opacity-0 scale-[0.96] -translate-y-1"
+                            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                            x-transition:leave="sorai-popover-leave"
+                            x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                            x-transition:leave-end="opacity-0 scale-[0.96] -translate-y-1"
+                            class="sorai-glass-popover absolute right-0 mt-2 w-80 origin-top-right rounded-[10px] border border-[#617c96] bg-[#fff6ca] shadow-lg sm:w-96 dark:border-[#9ec2e6] dark:bg-[#2a5682]"
                         >
-                            <div class="flex items-center justify-between border-b border-[#c6bbaa] px-4 py-3 dark:border-[#33312e]">
-                                <span class="font-heading text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">
+                            <div class="flex items-center justify-between border-b border-[#dfd295] px-4 py-3 dark:border-[#4b79a6]">
+                                <span class="font-heading text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">
                                     Notifikasi ({{ $navUnreadNotificationsCount }} baru)
                                 </span>
                                 @if ($navUnreadNotificationsCount > 0)
                                     <form action="{{ route('notifications.readAll') }}" method="POST">
                                         @csrf
-                                        <button type="submit" class="text-[11px] font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">
+                                        <button type="submit" class="text-[11px] font-semibold text-[#204b75] hover:underline dark:text-[#ffe885]">
                                             Tandai semua
                                         </button>
                                     </form>
                                 @endif
                             </div>
 
-                            <div class="max-h-80 divide-y divide-[#c6bbaa] overflow-y-auto dark:divide-[#33312e]">
+                            <div class="max-h-80 divide-y divide-[#dfd295] overflow-y-auto dark:divide-[#4b79a6]">
                                 @forelse ($navNotifications as $notif)
                                     <div class="px-4 py-3 {{ $notif->read_at ? 'opacity-70' : '' }}">
                                         <div class="flex items-start justify-between gap-2">
-                                            <p class="text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $notif->title }}</p>
+                                            <p class="text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $notif->title }}</p>
                                             @if (!$notif->read_at)
                                                 <form action="{{ route('notifications.read', $notif) }}" method="POST">
                                                     @csrf
-                                                    <button type="submit" class="shrink-0 text-[10px] font-semibold text-[#7a5210] hover:underline dark:text-[#e6b86a]">
+                                                    <button type="submit" class="shrink-0 text-[10px] font-semibold text-[#854d0e] hover:underline dark:text-[#ffe082]">
                                                         Tandai dibaca
                                                     </button>
                                                 </form>
                                             @endif
                                         </div>
-                                        <p class="mt-0.5 text-[11px] leading-relaxed text-[#66625b] dark:text-[#b5b0a6]">{{ $notif->message }}</p>
-                                        <p class="mt-1 text-[10px] text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $notif->created_at?->diffForHumans() }}</p>
+                                        <p class="mt-0.5 text-[11px] leading-relaxed text-[#466482] dark:text-[#d6e4f2]">{{ $notif->message }}</p>
+                                        <p class="mt-1 text-[10px] text-[#466482] tabular-nums dark:text-[#d6e4f2]">{{ $notif->created_at?->diffForHumans() }}</p>
                                     </div>
                                 @empty
-                                    <div class="px-4 py-6 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">
+                                    <div class="px-4 py-6 text-center text-xs text-[#466482] dark:text-[#d6e4f2]">
                                         Belum ada notifikasi.
                                     </div>
                                 @endforelse
@@ -500,8 +509,8 @@
                         type="button"
                         @click="toggleTheme()"
                         :aria-pressed="dark.toString()"
-                        aria-label="Ganti permukaan Warm Ivory atau Obsidian"
-                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] border border-[#857a69] bg-transparent px-3 text-xs font-semibold text-[#171717] hover:bg-[#eae5dc] sm:min-h-[40px] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]"
+                        aria-label="Ganti permukaan Lemon Chiffon atau Baltic Blue"
+                        class="inline-flex min-h-[44px] items-center gap-1.5 rounded-[4px] border border-[#617c96] bg-transparent px-3 text-xs font-semibold text-[#336699] hover:bg-[#f5e9b2] sm:min-h-[40px] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#2a5682]"
                     >
                         <svg x-show="!dark" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                             <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
@@ -513,14 +522,14 @@
                             <path d="M2 12h2"></path><path d="M20 12h2"></path>
                             <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
                         </svg>
-                        <span class="hidden sm:inline" x-text="dark ? 'Ivory' : 'Obsidian'">Obsidian</span>
+                        <span class="hidden sm:inline" x-text="dark ? 'Chiffon' : 'Baltic'">Baltic</span>
                     </button>
 
                     @if ($canAccessFinance)
                         <button
                             type="button"
                             @click="txModalOpen = true"
-                            class="hidden min-h-[40px] items-center rounded-[4px] border border-[#171717] bg-transparent px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] xl:inline-flex dark:border-[#f2efe8] dark:text-[#f2efe8] dark:hover:bg-[#f2efe8] dark:hover:text-[#171717]"
+                            class="hidden min-h-[40px] items-center rounded-[4px] border border-[#336699] bg-transparent px-3 text-xs font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] xl:inline-flex dark:border-[#fff6ca] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]"
                         >
                             + Transaksi
                         </button>
@@ -533,12 +542,12 @@
                             @click="profileOpen = !profileOpen"
                             :aria-expanded="profileOpen.toString()"
                             aria-label="Menu profil {{ $user->full_name }}"
-                            class="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[4px] border border-[#857a69] bg-[#eae5dc] p-0.5 dark:border-[#8b877e] dark:bg-[#1f1e1c]"
+                            class="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-[4px] border border-[#617c96] bg-[#f5e9b2] p-0.5 dark:border-[#9ec2e6] dark:bg-[#2a5682]"
                         >
                             @if ($avatarUrl)
                                 <img src="{{ $avatarUrl }}" alt="Foto {{ $user->full_name }}" width="32" height="32" class="h-8 w-8 rounded-[2px] object-cover">
                             @else
-                                <span class="font-heading grid h-8 w-8 place-items-center rounded-[2px] bg-[#171717] text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">
+                                <span class="font-heading grid h-8 w-8 place-items-center rounded-[2px] bg-[#336699] text-xs font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]">
                                     {{ $user->initials() }}
                                 </span>
                             @endif
@@ -547,28 +556,34 @@
                         <div
                             x-show="profileOpen"
                             x-cloak
-                            class="absolute right-0 mt-2 w-60 rounded-[4px] border border-[#857a69] bg-[#f2efe8] p-3 shadow-lg dark:border-[#8b877e] dark:bg-[#1f1e1c]"
+                            x-transition:enter="sorai-popover-enter"
+                            x-transition:enter-start="opacity-0 scale-[0.96] -translate-y-1"
+                            x-transition:enter-end="opacity-100 scale-100 translate-y-0"
+                            x-transition:leave="sorai-popover-leave"
+                            x-transition:leave-start="opacity-100 scale-100 translate-y-0"
+                            x-transition:leave-end="opacity-0 scale-[0.96] -translate-y-1"
+                            class="sorai-glass-popover absolute right-0 mt-2 w-60 origin-top-right rounded-[10px] border border-[#617c96] bg-[#fff6ca] p-3 shadow-lg dark:border-[#9ec2e6] dark:bg-[#2a5682]"
                         >
-                            <div class="border-b border-[#c6bbaa] pb-2.5 dark:border-[#33312e]">
-                                <p class="truncate text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $user->full_name }}</p>
-                                <p class="truncate text-xs text-[#66625b] dark:text-[#b5b0a6]">
+                            <div class="border-b border-[#dfd295] pb-2.5 dark:border-[#4b79a6]">
+                                <p class="truncate text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $user->full_name }}</p>
+                                <p class="truncate text-xs text-[#466482] dark:text-[#d6e4f2]">
                                     {{ $user->positionLabel() }}@if ($ownership) ({{ $ownership }})@endif
                                 </p>
                             </div>
                             <div class="mt-2.5 space-y-1.5">
-                                <a href="{{ route('settings.index', ['tab' => 'account']) }}" class="flex min-h-[38px] w-full items-center justify-center rounded-[4px] border border-[#857a69] bg-transparent px-3 text-xs font-semibold text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#171717]">
+                                <a href="{{ route('settings.index', ['tab' => 'account']) }}" class="flex min-h-[38px] w-full items-center justify-center rounded-[4px] border border-[#617c96] bg-transparent px-3 text-xs font-semibold text-[#336699] hover:bg-[#f5e9b2] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#336699]">
                                     Pengaturan Akun
                                 </a>
                                 <form action="{{ route('profile.avatar') }}" method="POST" enctype="multipart/form-data">
                                     @csrf
-                                    <label for="header-avatar-input" class="flex min-h-[38px] w-full items-center justify-center rounded-[4px] border border-[#857a69] bg-[#eae5dc] px-3 text-xs font-semibold text-[#171717] hover:bg-[#171717] hover:text-[#f2efe8] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8] dark:hover:bg-[#f2efe8] dark:hover:text-[#171717]">
+                                    <label for="header-avatar-input" class="flex min-h-[38px] w-full items-center justify-center rounded-[4px] border border-[#617c96] bg-[#f5e9b2] px-3 text-xs font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">
                                         Ganti Foto Profil
                                     </label>
                                     <input id="header-avatar-input" type="file" name="avatar" accept="image/jpeg,image/png,image/webp" class="sr-only" onchange="this.form.submit()">
                                 </form>
                                 <form action="{{ route('logout') }}" method="POST">
                                     @csrf
-                                    <button type="submit" class="min-h-[38px] w-full rounded-[4px] border border-[#a63228] bg-transparent px-3 text-xs font-semibold text-[#a63228] hover:bg-[#a63228] hover:text-[#f2efe8] dark:border-[#f28b82] dark:text-[#f28b82] dark:hover:bg-[#f28b82] dark:hover:text-[#171717]">
+                                    <button type="submit" class="min-h-[38px] w-full rounded-[4px] border border-[#a62b2b] bg-transparent px-3 text-xs font-semibold text-[#a62b2b] hover:bg-[#a62b2b] hover:text-[#fff6ca] dark:border-[#ffe0e0] dark:text-[#ffe0e0] dark:hover:bg-[#ffe0e0] dark:hover:text-[#336699]">
                                         Keluar
                                     </button>
                                 </form>
@@ -579,7 +594,7 @@
             </div>
 
             {{-- Mobile Global Search Dropdown --}}
-            <div x-show="mobileSearchOpen" x-cloak class="border-t border-[#c6bbaa] px-4 py-3 md:hidden dark:border-[#33312e]">
+            <div x-show="mobileSearchOpen" x-cloak class="border-t border-[#dfd295] px-4 py-3 md:hidden dark:border-[#4b79a6]">
                 <form action="{{ $searchAction }}" method="GET">
                     <label for="mobile-global-search" class="sr-only">Pencarian global mobile</label>
                     <input
@@ -589,16 +604,16 @@
                         x-model="searchQuery"
                         @input="runSearch()"
                         placeholder="Cari proyek, klien, invoice..."
-                        class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#eae5dc]/60 px-3 text-sm text-[#171717] placeholder:text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8] dark:placeholder:text-[#b5b0a6]"
+                        class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#f5e9b2]/60 px-3 text-sm text-[#336699] placeholder:text-[#466482] dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca] dark:placeholder:text-[#d6e4f2]"
                     >
                 </form>
-                <div x-show="searchOpen && searchQuery.trim() !== ''" class="mt-2 divide-y divide-[#c6bbaa] rounded-[4px] border border-[#857a69] bg-[#f2efe8] dark:divide-[#33312e] dark:border-[#8b877e] dark:bg-[#1f1e1c]">
-                    <div x-show="searchLoading" class="px-3 py-3 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Mencari...</div>
-                    <div x-show="!searchLoading && searchResults.length === 0" class="px-3 py-3 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">Tidak ada hasil ditemukan.</div>
+                <div x-show="searchOpen && searchQuery.trim() !== ''" class="mt-2 divide-y divide-[#dfd295] rounded-[4px] border border-[#617c96] bg-[#fff6ca] dark:divide-[#4b79a6] dark:border-[#9ec2e6] dark:bg-[#2a5682]">
+                    <div x-show="searchLoading" class="px-3 py-3 text-center text-xs text-[#466482] dark:text-[#d6e4f2]">Mencari...</div>
+                    <div x-show="!searchLoading && searchResults.length === 0" class="px-3 py-3 text-center text-xs text-[#466482] dark:text-[#d6e4f2]">Tidak ada hasil ditemukan.</div>
                     <template x-for="(item, idx) in searchResults" :key="'m-' + idx">
                         <a :href="item.url" class="block px-3 py-2.5">
-                            <span class="block truncate text-xs font-semibold text-[#171717] dark:text-[#f2efe8]" x-text="item.label"></span>
-                            <span class="block truncate text-[11px] text-[#66625b] dark:text-[#b5b0a6]" x-text="item.meta"></span>
+                            <span class="block truncate text-xs font-semibold text-[#336699] dark:text-[#fff6ca]" x-text="item.label"></span>
+                            <span class="block truncate text-[11px] text-[#466482] dark:text-[#d6e4f2]" x-text="item.meta"></span>
                         </a>
                     </template>
                 </div>
@@ -607,19 +622,19 @@
 
         <main id="main-content" class="mx-auto w-full max-w-[1440px] flex-1 space-y-6 px-5 py-6 sm:px-8 lg:px-10 lg:py-8">
             @if (session('success'))
-                <div role="status" class="rounded-[4px] border border-[#2d5e40] bg-[#eae5dc] px-4 py-3 text-sm font-medium text-[#2d5e40] dark:border-[#7cc494] dark:bg-[#1f1e1c] dark:text-[#7cc494]">
+                <div role="status" class="sorai-flash-banner sorai-glass-panel rounded-[10px] border border-[#1f6b48] bg-[#f5e9b2] px-4 py-3 text-sm font-medium text-[#1f6b48] dark:border-[#c2f5d8] dark:bg-[#2a5682] dark:text-[#c2f5d8]">
                     Berhasil: {{ session('success') }}
                 </div>
             @endif
 
             @if (session('error'))
-                <div role="alert" class="rounded-[4px] border border-[#a63228] bg-[#eae5dc] px-4 py-3 text-sm font-medium text-[#a63228] dark:border-[#f28b82] dark:bg-[#1f1e1c] dark:text-[#f28b82]">
+                <div role="alert" class="sorai-flash-banner sorai-glass-panel rounded-[10px] border border-[#a62b2b] bg-[#f5e9b2] px-4 py-3 text-sm font-medium text-[#a62b2b] dark:border-[#ffe0e0] dark:bg-[#2a5682] dark:text-[#ffe0e0]">
                     Gagal: {{ session('error') }}
                 </div>
             @endif
 
             @if ($errors->any())
-                <div role="alert" class="rounded-[4px] border border-[#a63228] bg-[#eae5dc] px-4 py-3 text-sm text-[#a63228] dark:border-[#f28b82] dark:bg-[#1f1e1c] dark:text-[#f28b82]">
+                <div role="alert" class="sorai-flash-banner sorai-glass-panel rounded-[10px] border border-[#a62b2b] bg-[#f5e9b2] px-4 py-3 text-sm text-[#a62b2b] dark:border-[#ffe0e0] dark:bg-[#2a5682] dark:text-[#ffe0e0]">
                     <p class="font-semibold">Periksa kembali isian berikut:</p>
                     <ul class="mt-1 list-disc space-y-0.5 pl-5">
                         @foreach ($errors->all() as $error)
@@ -639,18 +654,18 @@
         <form action="{{ route('finance.transactions.store') }}" method="POST" class="space-y-4">
             @csrf
             <div>
-                <label for="modal-account-id" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Akun Keuangan</label>
-                <select id="modal-account-id" name="account_id" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                <label for="modal-account-id" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Akun Keuangan</label>
+                <select id="modal-account-id" name="account_id" required class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                     @foreach ($navAccounts as $acc)
-                        <option value="{{ $acc->id }}" @selected(old('account_id') == $acc->id)>{{ $acc->name }} ({{ $acc->account_type }})</option>
+                        <option value="{{ $acc->id }}" @selected(old('account_id') == $acc->id)>{{ $acc->name }} ({{ \App\Support\UiLabel::text($acc->account_type) }})</option>
                     @endforeach
                 </select>
             </div>
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="modal-tx-type" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Tipe</label>
-                    <select id="modal-tx-type" name="type" x-model="txType" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                    <label for="modal-tx-type" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Tipe</label>
+                    <select id="modal-tx-type" name="type" x-model="txType" required class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                         <option value="income">Pemasukan</option>
                         <option value="expense">Pengeluaran</option>
                         <option value="equity">Modal Masuk</option>
@@ -659,14 +674,14 @@
                 </div>
 
                 <div>
-                    <label for="modal-tx-date" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Tanggal</label>
-                    <input id="modal-tx-date" name="transaction_date" type="date" value="{{ old('transaction_date', now()->toDateString()) }}" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                    <label for="modal-tx-date" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Tanggal</label>
+                    <input id="modal-tx-date" name="transaction_date" type="date" value="{{ old('transaction_date', now()->toDateString()) }}" required class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                 </div>
             </div>
 
             <div x-show="txType === 'transfer'" x-cloak>
-                <label for="modal-counter-account-id" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Akun Tujuan Transfer</label>
-                <select id="modal-counter-account-id" name="counter_account_id" :required="txType === 'transfer'" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                <label for="modal-counter-account-id" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Akun Tujuan Transfer</label>
+                <select id="modal-counter-account-id" name="counter_account_id" :required="txType === 'transfer'" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                     <option value="">Pilih akun tujuan</option>
                     @foreach ($navAccounts as $acc)
                         <option value="{{ $acc->id }}" @selected(old('counter_account_id') == $acc->id)>{{ $acc->name }}</option>
@@ -676,22 +691,22 @@
 
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div>
-                    <label for="modal-category" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Kategori</label>
-                    <input id="modal-category" name="category" type="text" value="{{ old('category', 'Operasional') }}" required placeholder="Biaya Operasional" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                    <label for="modal-category" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Kategori</label>
+                    <input id="modal-category" name="category" type="text" value="{{ old('category', 'Operasional') }}" required placeholder="Biaya Operasional" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                 </div>
 
                 <div>
-                    <label for="modal-amount" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Nominal (Rp)</label>
-                    <input id="modal-amount" name="amount" type="number" min="1" step="0.01" value="{{ old('amount') }}" required placeholder="500000" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] tabular-nums dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                    <label for="modal-amount" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Nominal (Rp)</label>
+                    <input id="modal-amount" name="amount" type="number" min="1" step="0.01" value="{{ old('amount') }}" required placeholder="500000" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] tabular-nums dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                 </div>
             </div>
 
             <div>
-                <label for="modal-description" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Catatan</label>
-                <input id="modal-description" name="description" type="text" value="{{ old('description') }}" placeholder="Contoh: Perpanjangan domain klien" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                <label for="modal-description" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Catatan</label>
+                <input id="modal-description" name="description" type="text" value="{{ old('description') }}" placeholder="Contoh: Perpanjangan domain klien" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
             </div>
 
-            <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] hover:bg-[#2a2926] dark:bg-[#f2efe8] dark:text-[#171717] dark:hover:bg-[#eae5dc]">
+            <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#336699] px-4 text-sm font-semibold text-[#fff6ca] hover:bg-[#26507a] dark:bg-[#fff6ca] dark:text-[#336699] dark:hover:bg-[#f5e9b2]">
                 Simpan Transaksi
             </button>
         </form>

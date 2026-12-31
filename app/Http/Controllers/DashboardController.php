@@ -399,6 +399,7 @@ class DashboardController extends Controller
         ];
 
         return view('dashboard', [
+            'brandName' => \App\Models\CompanyProfile::value('brand_name') ?: 'SORAIWEB',
             'canAccessFinance' => $canAccessFinance,
             'navTeamUsers' => User::where('is_active', true)->orderBy('id')->limit(6)->get(['id', 'full_name', 'avatar_path']),
             'period' => $period,

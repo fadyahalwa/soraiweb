@@ -4,32 +4,32 @@
 
 @section('content')
     <div x-data="{ uploadModal: false, catModal: false }">
-        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#c6bbaa] pb-5 dark:border-[#33312e]">
+        <div class="flex flex-wrap items-end justify-between gap-4 border-b border-[#dfd295] pb-5 dark:border-[#4b79a6]">
             <div>
-                <p class="text-[11px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:text-[#b5b0a6]">Arsip Legal &amp; SOP</p>
-                <h1 class="font-heading mt-0.5 text-2xl font-medium tracking-[-0.02em] text-[#171717] dark:text-[#f2efe8]">Wiki Legal</h1>
-                <p class="mt-1 text-xs text-[#66625b] dark:text-[#b5b0a6]">Dokumen perusahaan, perjanjian founder, kontrak klien, NDA, dan kebijakan privasi.</p>
+                <p class="text-[11px] font-semibold tracking-[0.06em] text-[#466482] uppercase dark:text-[#d6e4f2]">Arsip Legal &amp; SOP</p>
+                <h1 class="font-heading mt-0.5 text-2xl font-medium tracking-[-0.02em] text-[#336699] dark:text-[#fff6ca]">Wiki Legal</h1>
+                <p class="mt-1 text-xs text-[#466482] dark:text-[#d6e4f2]">Dokumen perusahaan, perjanjian founder, kontrak klien, NDA, dan kebijakan privasi.</p>
             </div>
             @if ($canManage)
                 <div class="flex flex-wrap gap-2">
-                    <button type="button" @click="catModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#857a69] bg-transparent px-4 text-xs font-semibold text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]">
+                    <button type="button" @click="catModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] border border-[#617c96] bg-transparent px-4 text-xs font-semibold text-[#336699] hover:bg-[#f5e9b2] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#2a5682]">
                         + Kategori
                     </button>
-                    <button type="button" @click="uploadModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] hover:bg-[#2a2926] dark:bg-[#f2efe8] dark:text-[#171717]">
+                    <button type="button" @click="uploadModal = true" class="inline-flex min-h-[44px] items-center rounded-[4px] bg-[#336699] px-4 text-xs font-semibold text-[#fff6ca] hover:bg-[#26507a] dark:bg-[#fff6ca] dark:text-[#336699]">
                         + Unggah Dokumen
                     </button>
                 </div>
             @endif
         </div>
 
-        <nav class="mt-5 flex flex-wrap gap-2 border-b border-[#c6bbaa] pb-3 dark:border-[#33312e]" aria-label="Tab Wiki Legal">
+        <nav class="mt-5 flex flex-wrap gap-2 border-b border-[#dfd295] pb-3 dark:border-[#4b79a6]" aria-label="Tab Wiki Legal">
             @foreach (['all' => 'Semua Dokumen', 'categories' => 'Kategori'] as $dtKey => $dtLabel)
                 <a
                     href="{{ route('documents.index', ['tab' => $dtKey]) }}"
                     @if ($activeTab === $dtKey) aria-current="page" @endif
                     class="inline-flex min-h-[38px] items-center rounded-[4px] border px-3.5 text-xs font-semibold transition-colors {{ $activeTab === $dtKey
-                        ? 'border-[#171717] bg-[#171717] text-[#f2efe8] dark:border-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]'
-                        : 'border-[#857a69] bg-transparent text-[#171717] hover:bg-[#eae5dc] dark:border-[#8b877e] dark:text-[#f2efe8] dark:hover:bg-[#1f1e1c]' }}"
+                        ? 'border-[#336699] bg-[#336699] text-[#fff6ca] dark:border-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]'
+                        : 'border-[#617c96] bg-transparent text-[#336699] hover:bg-[#f5e9b2] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#2a5682]' }}"
                 >
                     {{ $dtLabel }}
                 </a>
@@ -42,23 +42,23 @@
                     @forelse ($categories as $cat)
                         <a
                             href="{{ route('documents.index', ['category_id' => $cat->id]) }}"
-                            class="rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] p-5 hover:border-[#171717] dark:border-[#33312e] dark:bg-[#1f1e1c] dark:hover:border-[#f2efe8]"
+                            class="rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-5 hover:border-[#336699] dark:border-[#4b79a6] dark:bg-[#2a5682] dark:hover:border-[#fff6ca]"
                         >
                             <div class="flex items-center justify-between gap-2">
-                                <h2 class="font-heading text-sm font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $cat->name }}</h2>
-                                <span class="text-xs text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $cat->documents_count }} dok</span>
+                                <h2 class="font-heading text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $cat->name }}</h2>
+                                <span class="text-xs text-[#466482] tabular-nums dark:text-[#d6e4f2]">{{ $cat->documents_count }} dok</span>
                             </div>
-                            <p class="mt-1.5 text-xs leading-relaxed text-[#66625b] dark:text-[#b5b0a6]">{{ $cat->description ?: 'Tanpa deskripsi kategori.' }}</p>
+                            <p class="mt-1.5 text-xs leading-relaxed text-[#466482] dark:text-[#d6e4f2]">{{ $cat->description ?: 'Tanpa deskripsi kategori.' }}</p>
                         </a>
                     @empty
-                        <p class="text-xs text-[#66625b] dark:text-[#b5b0a6]">Belum ada kategori dokumen.</p>
+                        <p class="text-xs text-[#466482] dark:text-[#d6e4f2]">Belum ada kategori dokumen.</p>
                     @endforelse
                 </div>
             @else
                 <form method="GET" action="{{ route('documents.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
                     <div>
-                        <label for="doc-filter-cat" class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Kategori</label>
-                        <select id="doc-filter-cat" name="category_id" class="min-h-[40px] rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-xs text-[#171717] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8]">
+                        <label for="doc-filter-cat" class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Kategori</label>
+                        <select id="doc-filter-cat" name="category_id" class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-xs text-[#336699] dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca]">
                             <option value="0">Semua kategori</option>
                             @foreach ($categories as $cat)
                                 <option value="{{ $cat->id }}" @selected($filters['category_id'] === $cat->id)>{{ $cat->name }}</option>
@@ -66,21 +66,21 @@
                         </select>
                     </div>
                     <div class="min-w-[200px] flex-1">
-                        <label for="doc-filter-q" class="mb-1 block text-[11px] font-semibold text-[#66625b] uppercase dark:text-[#b5b0a6]">Cari</label>
-                        <input id="doc-filter-q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Judul atau nomor dokumen..." class="min-h-[40px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-xs text-[#171717] placeholder:text-[#66625b] dark:border-[#8b877e] dark:bg-[#1f1e1c] dark:text-[#f2efe8] dark:placeholder:text-[#b5b0a6]">
+                        <label for="doc-filter-q" class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Cari</label>
+                        <input id="doc-filter-q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Judul atau nomor dokumen..." class="min-h-[40px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-xs text-[#336699] placeholder:text-[#466482] dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca] dark:placeholder:text-[#d6e4f2]">
                     </div>
-                    <button type="submit" class="inline-flex min-h-[40px] items-center rounded-[4px] bg-[#171717] px-4 text-xs font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Terapkan</button>
+                    <button type="submit" class="inline-flex min-h-[40px] items-center rounded-[4px] bg-[#336699] px-4 text-xs font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]">Terapkan</button>
                 </form>
 
-                <div class="overflow-hidden rounded-[4px] border border-[#c6bbaa] bg-[#eae5dc] dark:border-[#33312e] dark:bg-[#1f1e1c]">
+                <div class="overflow-hidden rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] dark:border-[#4b79a6] dark:bg-[#2a5682]">
                     @if ($documents->isEmpty())
-                        <div class="px-5 py-10 text-center text-xs text-[#66625b] dark:text-[#b5b0a6]">
+                        <div class="px-5 py-10 text-center text-xs text-[#466482] dark:text-[#d6e4f2]">
                             Belum ada dokumen yang sesuai filter atau tingkat akses Anda.
                         </div>
                     @else
                         <div class="overflow-x-auto">
                             <table class="w-full text-left text-xs">
-                                <thead class="border-b border-[#c6bbaa] bg-[#f2efe8]/70 text-[10px] font-semibold tracking-[0.06em] text-[#66625b] uppercase dark:border-[#33312e] dark:bg-[#171717] dark:text-[#b5b0a6]">
+                                <thead class="border-b border-[#dfd295] bg-[#fff6ca]/70 text-[10px] font-semibold tracking-[0.06em] text-[#466482] uppercase dark:border-[#4b79a6] dark:bg-[#336699] dark:text-[#d6e4f2]">
                                     <tr>
                                         <th class="px-4 py-2.5">Dokumen</th>
                                         <th class="px-3 py-2.5">Kategori</th>
@@ -90,27 +90,27 @@
                                         <th class="px-4 py-2.5 text-right">Aksi</th>
                                     </tr>
                                 </thead>
-                                <tbody class="divide-y divide-[#c6bbaa] dark:divide-[#33312e]">
+                                <tbody class="divide-y divide-[#dfd295] dark:divide-[#4b79a6]">
                                     @foreach ($documents as $doc)
                                         <tr>
                                             <td class="px-4 py-3">
-                                                <p class="font-semibold text-[#171717] dark:text-[#f2efe8]">{{ $doc->title }}</p>
-                                                <p class="text-[11px] text-[#66625b] dark:text-[#b5b0a6]">{{ $doc->document_number ?: 'Tanpa nomor' }} · {{ $doc->related_type }}</p>
+                                                <p class="font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $doc->title }}</p>
+                                                <p class="text-[11px] text-[#466482] dark:text-[#d6e4f2]">{{ $doc->document_number ?: 'Tanpa nomor' }} · {{ \App\Support\UiLabel::text($doc->related_type) }}</p>
                                             </td>
-                                            <td class="px-3 py-3 text-[#66625b] dark:text-[#b5b0a6]">{{ $doc->category?->name ?? '-' }}</td>
-                                            <td class="px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">v{{ $doc->version }}</td>
-                                            <td class="whitespace-nowrap px-3 py-3 text-[#66625b] tabular-nums dark:text-[#b5b0a6]">{{ $doc->issue_date ? \Carbon\Carbon::parse($doc->issue_date)->format('d M Y') : '-' }}</td>
+                                            <td class="px-3 py-3 text-[#466482] dark:text-[#d6e4f2]">{{ $doc->category?->name ?? '-' }}</td>
+                                            <td class="px-3 py-3 text-[#466482] tabular-nums dark:text-[#d6e4f2]">v{{ $doc->version }}</td>
+                                            <td class="whitespace-nowrap px-3 py-3 text-[#466482] tabular-nums dark:text-[#d6e4f2]">{{ $doc->issue_date ? \Carbon\Carbon::parse($doc->issue_date)->format('d M Y') : '-' }}</td>
                                             <td class="px-3 py-3">
-                                                <span class="rounded-[2px] border border-[#857a69] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#66625b] dark:border-[#8b877e] dark:text-[#b5b0a6]">{{ $doc->access_level }}</span>
+                                                <span class="rounded-[2px] border border-[#617c96] px-1.5 py-0.5 text-[10px] font-semibold uppercase text-[#466482] dark:border-[#9ec2e6] dark:text-[#d6e4f2]">{{ \App\Support\UiLabel::text($doc->access_level) }}</span>
                                             </td>
                                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                                 <div class="inline-flex items-center gap-2">
-                                                    <a href="{{ route('documents.download', $doc) }}" class="font-semibold text-[#735e46] hover:underline dark:text-[#a18c72]">Unduh</a>
+                                                    <a href="{{ route('documents.download', $doc) }}" class="font-semibold text-[#204b75] hover:underline dark:text-[#ffe885]">Unduh</a>
                                                     @if ($canManage)
                                                         <form action="{{ route('documents.destroy', $doc) }}" method="POST" onsubmit="return confirm('Hapus dokumen ini?');">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="font-semibold text-[#a63228] hover:underline dark:text-[#f28b82]">Hapus</button>
+                                                            <button type="submit" class="font-semibold text-[#a62b2b] hover:underline dark:text-[#ffe0e0]">Hapus</button>
                                                         </form>
                                                     @endif
                                                 </div>
@@ -130,35 +130,35 @@
                 <form action="{{ route('documents.store') }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                     @csrf
                     <div>
-                        <label for="doc-title" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Judul Dokumen</label>
-                        <input id="doc-title" name="title" type="text" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                        <label for="doc-title" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Judul Dokumen</label>
+                        <input id="doc-title" name="title" type="text" required class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                     </div>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="doc-cat" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Kategori</label>
-                            <select id="doc-cat" name="category_id" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                            <label for="doc-cat" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Kategori</label>
+                            <select id="doc-cat" name="category_id" required class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                                 @foreach ($categories as $cat)
                                     <option value="{{ $cat->id }}">{{ $cat->name }}</option>
                                 @endforeach
                             </select>
                         </div>
                         <div>
-                            <label for="doc-num" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">No. Dokumen</label>
-                            <input id="doc-num" name="document_number" type="text" placeholder="DOC/2026/001" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                            <label for="doc-num" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">No. Dokumen</label>
+                            <input id="doc-num" name="document_number" type="text" placeholder="DOC/2026/001" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                         </div>
                     </div>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="doc-access" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Tingkat Akses</label>
-                            <select id="doc-access" name="access_level" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                            <label for="doc-access" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Tingkat Akses</label>
+                            <select id="doc-access" name="access_level" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                                 <option value="all">Semua Tim</option>
                                 <option value="management">Manajemen</option>
                                 <option value="founder_only">Khusus Founder</option>
                             </select>
                         </div>
                         <div>
-                            <label for="doc-rel" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Terkait Dengan</label>
-                            <select id="doc-rel" name="related_type" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                            <label for="doc-rel" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Terkait Dengan</label>
+                            <select id="doc-rel" name="related_type" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                                 <option value="company">Perusahaan</option>
                                 <option value="founder">Founder</option>
                                 <option value="client">Klien</option>
@@ -171,19 +171,19 @@
                     </div>
                     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                            <label for="doc-issue" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Tanggal Terbit</label>
-                            <input id="doc-issue" name="issue_date" type="date" value="{{ now()->toDateString() }}" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                            <label for="doc-issue" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Tanggal Terbit</label>
+                            <input id="doc-issue" name="issue_date" type="date" value="{{ now()->toDateString() }}" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                         </div>
                         <div>
-                            <label for="doc-expiry" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Kedaluwarsa (Opsional)</label>
-                            <input id="doc-expiry" name="expiry_date" type="date" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                            <label for="doc-expiry" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Kedaluwarsa (Opsional)</label>
+                            <input id="doc-expiry" name="expiry_date" type="date" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                         </div>
                     </div>
                     <div>
-                        <label for="doc-file" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Pilih File</label>
-                        <input id="doc-file" name="file" type="file" required class="w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 py-2 text-xs text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                        <label for="doc-file" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Pilih File</label>
+                        <input id="doc-file" name="file" type="file" required class="w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 py-2 text-xs text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                     </div>
-                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Unggah Dokumen</button>
+                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#336699] px-4 text-sm font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]">Unggah Dokumen</button>
                 </form>
             </x-editorial-modal>
 
@@ -191,14 +191,14 @@
                 <form action="{{ route('documents.categories.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
-                        <label for="dc-name" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Nama Kategori</label>
-                        <input id="dc-name" name="name" type="text" required class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                        <label for="dc-name" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Nama Kategori</label>
+                        <input id="dc-name" name="name" type="text" required class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                     </div>
                     <div>
-                        <label for="dc-desc" class="mb-1 block text-xs font-semibold text-[#171717] dark:text-[#f2efe8]">Deskripsi</label>
-                        <input id="dc-desc" name="description" type="text" class="min-h-[44px] w-full rounded-[4px] border border-[#857a69] bg-[#f2efe8] px-3 text-sm text-[#171717] dark:border-[#8b877e] dark:bg-[#171717] dark:text-[#f2efe8]">
+                        <label for="dc-desc" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Deskripsi</label>
+                        <input id="dc-desc" name="description" type="text" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                     </div>
-                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#171717] px-4 text-sm font-semibold text-[#f2efe8] dark:bg-[#f2efe8] dark:text-[#171717]">Simpan Kategori</button>
+                    <button type="submit" class="min-h-[44px] w-full rounded-[4px] bg-[#336699] px-4 text-sm font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]">Simpan Kategori</button>
                 </form>
             </x-editorial-modal>
         @endif

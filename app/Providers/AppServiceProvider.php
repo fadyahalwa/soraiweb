@@ -30,6 +30,19 @@ class AppServiceProvider extends ServiceProvider
             return $user->hasPermission($ability) ? true : null;
         });
 
+        View::composer('auth.login', function ($view): void {
+            try {
+                $profile = CompanyProfile::first(['brand_name', 'email']);
+                $brandLabel = $profile?->brand_name ?: 'SORAIWEB';
+                $brandEmail = $profile?->email ?: 'email@soraiweb.com';
+            } catch (Throwable $e) {
+                $brandLabel = 'SORAIWEB';
+                $brandEmail = 'email@soraiweb.com';
+            }
+
+            $view->with('brandLabel', $brandLabel)->with('brandEmail', $brandEmail);
+        });
+
         View::composer('layouts.app', function ($view): void {
             try {
                 $authUser = Auth::user();
