@@ -714,6 +714,7 @@ class SoraiwebHubTest extends TestCase
         $this->get('/pengaturan')->assertStatus(200)->assertSee('?tab=account', false);
         $this->get('/brand')->assertStatus(200)->assertSee('?tab=logo', false);
         $this->get('/dokumen')->assertStatus(200)->assertSee('?tab=categories', false);
+        $this->get('/pendiri')->assertStatus(200)->assertSee('?tab=equity', false)->assertSee('?tab=payroll', false);
     }
 
     public function test_security_headers_are_applied_to_web_responses(): void

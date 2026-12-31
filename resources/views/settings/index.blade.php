@@ -87,7 +87,7 @@
                 <form action="{{ route('settings.account.update') }}" method="POST" class="max-w-xl space-y-4 rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-6 dark:border-[#4b79a6] dark:bg-[#2a5682]">
                     @csrf
                     <p class="border-b border-[#dfd295] pb-3 text-xs text-[#466482] dark:border-[#4b79a6] dark:text-[#d6e4f2]">
-                        Akun aktif: <strong class="text-[#336699] dark:text-[#fff6ca]">{{ $user->username }}</strong> · {{ $user->role?->name }}
+                        Akun aktif: <strong class="text-[#336699] dark:text-[#fff6ca]">{{ $user->username }}</strong> · {{ \App\Support\UiLabel::text($user->role?->name) }}
                     </p>
                     <div>
                         <label for="acc-name" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Nama Lengkap</label>
@@ -159,8 +159,8 @@
                                                     <p class="text-[11px] text-[#466482] dark:text-[#d6e4f2]">{{ $u->email }}</p>
                                                 </td>
                                                 <td class="px-3 py-3 text-[#466482] dark:text-[#d6e4f2]">{{ $u->username }}</td>
-                                                <td class="px-3 py-3 text-[#336699] dark:text-[#fff6ca]">{{ $u->role?->name ?? '-' }}</td>
-                                                <td class="px-3 py-3 text-[#466482] tabular-nums dark:text-[#d6e4f2]">{{ $u->last_login_at?->format('d M Y H:i') ?? 'Belum pernah' }}</td>
+                                                <td class="whitespace-nowrap px-3 py-3 text-[#336699] dark:text-[#fff6ca]">{{ \App\Support\UiLabel::text($u->role?->name) }}</td>
+                                                <td class="whitespace-nowrap px-3 py-3 text-[#466482] tabular-nums dark:text-[#d6e4f2]">{{ $u->last_login_at?->format('d M Y H:i') ?? 'Belum pernah' }}</td>
                                                 <td class="px-4 py-3 text-right">
                                                     <span class="rounded-[2px] border px-1.5 py-0.5 text-[10px] font-semibold uppercase {{ $u->is_active ? 'border-[#1f6b48] text-[#1f6b48] dark:border-[#c2f5d8] dark:text-[#c2f5d8]' : 'border-[#a62b2b] text-[#a62b2b] dark:border-[#ffe0e0] dark:text-[#ffe0e0]' }}">
                                                         {{ $u->is_active ? 'Aktif' : 'Nonaktif' }}
@@ -193,7 +193,7 @@
                 @else
                     <div class="space-y-4">
                         <div class="flex flex-wrap items-center justify-between gap-3">
-                            <p class="text-xs text-[#466482] dark:text-[#d6e4f2]">Atur matriks izin langsung pada tabel roles, permissions, dan role_permissions.</p>
+                            <p class="text-xs text-[#466482] dark:text-[#d6e4f2]">Atur hak akses untuk setiap peran secara langsung.</p>
                             <button type="button" @click="permModal = true" class="inline-flex min-h-[40px] items-center rounded-[4px] bg-[#336699] px-3.5 text-xs font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]">+ Tambah Permission</button>
                         </div>
                         <div class="overflow-hidden rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] dark:border-[#4b79a6] dark:bg-[#2a5682]">
@@ -208,7 +208,7 @@
                                             <tr>
                                                 <th class="px-4 py-2.5">Permission</th>
                                                 @foreach ($roles as $r)
-                                                    <th class="px-4 py-2.5 text-center">{{ $r->name }}</th>
+                                                    <th class="px-4 py-2.5 text-center">{{ \App\Support\UiLabel::text($r->name) }}</th>
                                                 @endforeach
                                             </tr>
                                         </thead>
@@ -280,7 +280,7 @@
         </div>
 
         @if ($canManageRbac)
-            <x-editorial-modal show="userModal" title="Tambah Pengguna Baru" subtitle="Membuat akun login baru pada tabel users.">
+            <x-editorial-modal show="userModal" title="Tambah Pengguna Baru" subtitle="Buat akun login baru untuk anggota tim internal.">
                 <form action="{{ route('settings.users.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>
@@ -296,7 +296,7 @@
                             <label for="u-role" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Role</label>
                             <select id="u-role" name="role_id" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                                 @foreach ($roles as $r)
-                                    <option value="{{ $r->id }}">{{ $r->name }}</option>
+                                    <option value="{{ $r->id }}">{{ \App\Support\UiLabel::text($r->name) }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -324,7 +324,7 @@
                             <label for="eu-role" class="mb-1 block text-xs font-semibold text-[#336699] dark:text-[#fff6ca]">Role</label>
                             <select id="eu-role" name="role_id" x-model="editUserRole" class="min-h-[44px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm text-[#336699] dark:border-[#9ec2e6] dark:bg-[#336699] dark:text-[#fff6ca]">
                                 @foreach ($roles as $r)
-                                    <option value="{{ $r->id }}">{{ $r->name }}</option>
+                                    <option value="{{ $r->id }}">{{ \App\Support\UiLabel::text($r->name) }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -344,7 +344,7 @@
                 </form>
             </x-editorial-modal>
 
-            <x-editorial-modal show="permModal" title="Tambah Permission" subtitle="Kode hak akses baru pada tabel permissions.">
+            <x-editorial-modal show="permModal" title="Tambah Permission" subtitle="Tambahkan kode hak akses baru untuk matriks peran.">
                 <form action="{{ route('settings.permissions.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>

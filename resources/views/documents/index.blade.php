@@ -42,7 +42,7 @@
                     @forelse ($categories as $cat)
                         <a
                             href="{{ route('documents.index', ['category_id' => $cat->id]) }}"
-                            class="rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-5 hover:border-[#336699] dark:border-[#4b79a6] dark:bg-[#2a5682] dark:hover:border-[#fff6ca]"
+                            class="sorai-neu-card block rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-5 hover:border-[#336699] dark:border-[#4b79a6] dark:bg-[#2a5682] dark:hover:border-[#fff6ca]"
                         >
                             <div class="flex items-center justify-between gap-2">
                                 <h2 class="font-heading text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $cat->name }}</h2>
@@ -56,16 +56,16 @@
                 </div>
             @else
                 <form method="GET" action="{{ route('documents.index') }}" class="mb-4 flex flex-wrap items-end gap-3">
-                    <div>
+                    <div class="w-full sm:w-auto">
                         <label for="doc-filter-cat" class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Kategori</label>
-                        <select id="doc-filter-cat" name="category_id" class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-xs text-[#336699] dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca]">
+                        <select id="doc-filter-cat" name="category_id" class="min-h-[40px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-xs text-[#336699] sm:w-auto dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca]">
                             <option value="0">Semua kategori</option>
                             @foreach ($categories as $cat)
                                 <option value="{{ $cat->id }}" @selected($filters['category_id'] === $cat->id)>{{ $cat->name }}</option>
                             @endforeach
                         </select>
                     </div>
-                    <div class="min-w-[200px] flex-1">
+                    <div class="w-full min-w-0 sm:min-w-[200px] sm:flex-1">
                         <label for="doc-filter-q" class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Cari</label>
                         <input id="doc-filter-q" name="q" type="search" value="{{ $filters['q'] }}" placeholder="Judul atau nomor dokumen..." class="min-h-[40px] w-full rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-xs text-[#336699] placeholder:text-[#466482] dark:border-[#9ec2e6] dark:bg-[#2a5682] dark:text-[#fff6ca] dark:placeholder:text-[#d6e4f2]">
                     </div>
@@ -105,12 +105,12 @@
                                             </td>
                                             <td class="whitespace-nowrap px-4 py-3 text-right">
                                                 <div class="inline-flex items-center gap-2">
-                                                    <a href="{{ route('documents.download', $doc) }}" class="font-semibold text-[#204b75] hover:underline dark:text-[#ffe885]">Unduh</a>
+                                                    <a href="{{ route('documents.download', $doc) }}" class="inline-flex min-h-[34px] items-center px-1.5 font-semibold text-[#204b75] hover:underline dark:text-[#ffe885]">Unduh</a>
                                                     @if ($canManage)
                                                         <form action="{{ route('documents.destroy', $doc) }}" method="POST" onsubmit="return confirm('Hapus dokumen ini?');">
                                                             @csrf
                                                             @method('DELETE')
-                                                            <button type="submit" class="font-semibold text-[#a62b2b] hover:underline dark:text-[#ffe0e0]">Hapus</button>
+                                                            <button type="submit" class="inline-flex min-h-[34px] items-center px-1.5 font-semibold text-[#a62b2b] hover:underline dark:text-[#ffe0e0]">Hapus</button>
                                                         </form>
                                                     @endif
                                                 </div>
@@ -187,7 +187,7 @@
                 </form>
             </x-editorial-modal>
 
-            <x-editorial-modal show="catModal" title="Tambah Kategori Dokumen" subtitle="Menyimpan ke tabel document_categories.">
+            <x-editorial-modal show="catModal" title="Tambah Kategori Dokumen" subtitle="Kelompokkan arsip legal agar mudah ditemukan.">
                 <form action="{{ route('documents.categories.store') }}" method="POST" class="space-y-4">
                     @csrf
                     <div>

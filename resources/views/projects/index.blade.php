@@ -235,8 +235,8 @@
                                                             : 'border-[#dfd295] bg-[#fff6ca] text-[#336699] hover:border-[#617c96] dark:border-[#4b79a6] dark:bg-[#336699] dark:text-[#fff6ca] dark:hover:border-[#9ec2e6]'"
                                                         class="w-full rounded-[4px] border p-3 text-left transition-colors duration-150"
                                                     >
-                                                        <div class="flex items-center justify-between gap-2">
-                                                            <span :class="selected && selected.id === {{ $p->id }} ? 'text-[#ffe885] dark:text-[#204b75]' : 'text-[#466482] dark:text-[#d6e4f2]'" class="text-[11px] font-semibold tabular-nums">{{ $p->project_code }}</span>
+                                                        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
+                                                            <span :class="selected && selected.id === {{ $p->id }} ? 'text-[#ffe885] dark:text-[#204b75]' : 'text-[#466482] dark:text-[#d6e4f2]'" class="text-[11px] font-semibold whitespace-nowrap tabular-nums">{{ $p->project_code }}</span>
                                                             <span class="text-[10px] font-semibold uppercase opacity-80">{{ \App\Support\UiLabel::text($p->priority) }}</span>
                                                         </div>
                                                         <p class="font-heading mt-1.5 text-sm leading-snug font-medium">{{ $p->name }}</p>

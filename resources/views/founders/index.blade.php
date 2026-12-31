@@ -26,6 +26,24 @@
             </div>
         </div>
 
+        <nav class="mt-5 flex flex-wrap gap-2 border-b border-[#dfd295] pb-3 dark:border-[#4b79a6]" aria-label="Tab Tim dan Payroll">
+            @foreach ([
+                'team' => 'Tim & Struktur',
+                'equity' => 'Modal & Bagi Hasil',
+                'payroll' => 'Penggajian',
+            ] as $ftKey => $ftLabel)
+                <a
+                    href="{{ route('founders.index', ['tab' => $ftKey]) }}"
+                    @if ($activeTab === $ftKey) aria-current="page" @endif
+                    class="inline-flex min-h-[38px] items-center rounded-[4px] border px-3.5 text-xs font-semibold transition-colors {{ $activeTab === $ftKey
+                        ? 'border-[#336699] bg-[#336699] text-[#fff6ca] dark:border-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]'
+                        : 'border-[#617c96] bg-transparent text-[#336699] hover:bg-[#f5e9b2] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#2a5682]' }}"
+                >
+                    {{ $ftLabel }}
+                </a>
+            @endforeach
+        </nav>
+
         <div class="mt-6 space-y-6">
             @if ($activeTab === 'team')
                 <section id="pendiri">
@@ -39,7 +57,7 @@
                         <div class="rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-6 dark:border-[#4b79a6] dark:bg-[#2a5682]">
                             <div class="flex items-start justify-between gap-3">
                                 <div>
-                                    <h2 class="font-heading text-lg font-medium text-[#336699] dark:text-[#fff6ca]">{{ $u?->full_name ?? 'Founder' }}</h2>
+                                    <h3 class="font-heading text-lg font-medium text-[#336699] dark:text-[#fff6ca]">{{ $u?->full_name ?? 'Founder' }}</h3>
                                     <p class="text-xs text-[#466482] dark:text-[#d6e4f2]">{{ $u?->positionLabel() ?? 'Founder' }} · {{ $u?->email ?? '-' }}</p>
                                 </div>
                                 <span class="rounded-[2px] border border-[#204b75] px-2 py-0.5 text-xs font-semibold text-[#204b75] tabular-nums dark:border-[#ffe885] dark:text-[#ffe885]">
@@ -69,7 +87,7 @@
                                         <td class="px-3 py-3 text-[#466482] tabular-nums dark:text-[#d6e4f2]">{{ $emp->employee_code }}</td>
                                         <td class="px-3 py-3 text-[#466482] dark:text-[#d6e4f2]">{{ $emp->position?->title ?? '-' }}</td>
                                         <td class="px-3 py-3 uppercase text-[#466482] dark:text-[#d6e4f2]">{{ \App\Support\UiLabel::text($emp->employment_type) }}</td>
-                                        <td class="px-3 py-3 text-right font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">Rp {{ number_format((float) $emp->base_salary, 0, ',', '.') }}</td>
+                                        <td class="px-3 py-3 text-right font-semibold whitespace-nowrap text-[#336699] tabular-nums dark:text-[#fff6ca]">Rp {{ number_format((float) $emp->base_salary, 0, ',', '.') }}</td>
                                         <td class="px-4 py-3 text-right">
                                             <button
                                                 type="button"
@@ -88,7 +106,7 @@
                     <h2 class="font-heading mb-3 text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">Divisi &amp; Jabatan</h2>
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <div class="rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-5 dark:border-[#4b79a6] dark:bg-[#2a5682]">
-                        <h2 class="font-heading mb-3 text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">Divisi / Departemen</h2>
+                        <h3 class="font-heading mb-3 text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">Divisi / Departemen</h3>
                         <ul class="divide-y divide-[#dfd295] text-xs dark:divide-[#4b79a6]">
                             @forelse ($departments as $d)
                                 <li class="py-2.5"><p class="font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $d->name }}</p><p class="text-[#466482] dark:text-[#d6e4f2]">{{ $d->description ?: '-' }}</p></li>
@@ -98,7 +116,7 @@
                         </ul>
                     </div>
                     <div class="rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-5 dark:border-[#4b79a6] dark:bg-[#2a5682]">
-                        <h2 class="font-heading mb-3 text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">Jabatan</h2>
+                        <h3 class="font-heading mb-3 text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">Jabatan</h3>
                         <ul class="divide-y divide-[#dfd295] text-xs dark:divide-[#4b79a6]">
                             @forelse ($positions as $pos)
                                 <li class="flex justify-between gap-2 py-2.5"><span class="font-semibold text-[#336699] dark:text-[#fff6ca]">{{ $pos->title }}</span><span class="text-[#466482] dark:text-[#d6e4f2]">{{ $pos->department?->name ?? 'Lintas divisi' }}</span></li>
@@ -138,7 +156,8 @@
                         </div>
                         <form action="{{ route('founders.profit.draft') }}" method="POST" class="flex flex-wrap items-end gap-2">
                             @csrf
-                            <input name="period" type="month" value="{{ now()->subMonth()->format('Y-m') }}" required class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm dark:border-[#9ec2e6] dark:bg-[#336699]">
+                            <label for="profit-draft-period" class="sr-only">Periode pembagian laba</label>
+                            <input id="profit-draft-period" name="period" type="month" value="{{ now()->subMonth()->format('Y-m') }}" required class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#fff6ca] px-3 text-sm dark:border-[#9ec2e6] dark:bg-[#336699]">
                             <button type="submit" class="min-h-[40px] rounded-[4px] bg-[#336699] px-4 text-xs font-semibold text-[#fff6ca] dark:bg-[#fff6ca] dark:text-[#336699]">Buat Draft</button>
                         </form>
                     </div>
@@ -149,11 +168,11 @@
                                 <div>
                                     <p class="font-heading text-sm font-semibold tabular-nums">Periode {{ $periodItem['period'] }}</p>
                                     <p class="text-[11px] text-[#466482] tabular-nums dark:text-[#d6e4f2]">
-                                        Laba Bersih: Rp {{ number_format($periodItem['net_profit'], 0, ',', '.') }} · Cadangan: Rp {{ number_format($periodItem['reserve_amount'], 0, ',', '.') }} ({{ $periodItem['reserve_status'] }})
+                                        Laba Bersih: Rp {{ number_format($periodItem['net_profit'], 0, ',', '.') }} · Cadangan: Rp {{ number_format($periodItem['reserve_amount'], 0, ',', '.') }} ({{ \App\Support\UiLabel::text($periodItem['reserve_status']) }})
                                     </p>
                                 </div>
                                 <span class="rounded-[2px] border border-[#617c96] px-2 py-0.5 text-[10px] font-semibold uppercase tabular-nums dark:border-[#9ec2e6]">
-                                    {{ $periodItem['status'] }} · {{ $periodItem['approved_count'] }}/{{ $periodItem['required_approvals'] }}
+                                    {{ \App\Support\UiLabel::text($periodItem['status']) }} · {{ $periodItem['approved_count'] }}/{{ $periodItem['required_approvals'] }}
                                 </span>
                             </div>
                             <div class="mt-3 overflow-x-auto">
@@ -163,7 +182,7 @@
                                         @foreach ($periodItem['rows'] as $row)
                                             <tr>
                                                 <td class="px-4 py-3 font-semibold">{{ $row['founder_name'] }}</td>
-                                                <td class="px-3 py-3 text-right font-semibold tabular-nums">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
+                                                <td class="px-3 py-3 text-right font-semibold whitespace-nowrap tabular-nums">Rp {{ number_format($row['amount'], 0, ',', '.') }}</td>
                                                 <td class="px-3 py-3">@foreach ($row['approvals'] as $ap)<span class="mr-2">{{ $ap['founder_name'] }}: <strong>{{ \App\Support\UiLabel::text($ap['status']) }}</strong></span>@endforeach</td>
                                                 <td class="px-4 py-3 text-right">
                                                     @if ($row['status'] === 'planned' && $row['my_approval'] === 'pending' && $currentFounderId)
@@ -185,16 +204,16 @@
                                     @csrf
                                     <input type="hidden" name="period" value="{{ $periodItem['period'] }}">
                                     <div>
-                                        <label class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Rekening Sumber</label>
-                                        <select name="source_account_id" required class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#f5e9b2] px-3 text-xs dark:border-[#9ec2e6] dark:bg-[#2a5682]">
+                                        <label for="src-acc-{{ $periodItem['period'] }}" class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Rekening Sumber</label>
+                                        <select id="src-acc-{{ $periodItem['period'] }}" name="source_account_id" required class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#f5e9b2] px-3 text-xs dark:border-[#9ec2e6] dark:bg-[#2a5682]">
                                             @foreach ($accounts as $idx => $acc)
                                                 <option value="{{ $acc->id }}" @selected($idx === 0)>{{ $acc->name }}</option>
                                             @endforeach
                                         </select>
                                     </div>
                                     <div>
-                                        <label class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Rekening Dana Cadangan</label>
-                                        <select name="reserve_account_id" required class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#f5e9b2] px-3 text-xs dark:border-[#9ec2e6] dark:bg-[#2a5682]">
+                                        <label for="rsv-acc-{{ $periodItem['period'] }}" class="mb-1 block text-[11px] font-semibold text-[#466482] uppercase dark:text-[#d6e4f2]">Rekening Dana Cadangan</label>
+                                        <select id="rsv-acc-{{ $periodItem['period'] }}" name="reserve_account_id" required class="min-h-[40px] rounded-[4px] border border-[#617c96] bg-[#f5e9b2] px-3 text-xs dark:border-[#9ec2e6] dark:bg-[#2a5682]">
                                             @foreach ($accounts as $idx => $acc)
                                                 <option value="{{ $acc->id }}" @selected($idx === 1)>{{ $acc->name }}</option>
                                             @endforeach
@@ -239,7 +258,7 @@
                                 <thead class="border-b border-[#dfd295] text-[#466482] dark:border-[#4b79a6] dark:text-[#d6e4f2]"><tr><th class="px-4 py-2">Tanggal</th><th class="px-3 py-2">Pendiri</th><th class="px-3 py-2">Akun</th><th class="px-4 py-2 text-right">Nominal</th></tr></thead>
                                 <tbody class="divide-y divide-[#dfd295] dark:divide-[#4b79a6]">
                                     @foreach ($contributions as $c)
-                                        <tr><td class="px-4 py-2.5 tabular-nums">{{ $c->contribution_date?->format('d M Y') }}</td><td class="px-3 py-2.5 font-semibold">{{ $c->founder?->employee?->user?->full_name ?? '-' }}</td><td class="px-3 py-2.5 text-[#466482] dark:text-[#d6e4f2]">{{ $c->account?->name ?? '-' }}</td><td class="px-4 py-2.5 text-right font-semibold tabular-nums">Rp {{ number_format((float) $c->amount, 0, ',', '.') }}</td></tr>
+                                        <tr><td class="px-4 py-2.5 whitespace-nowrap tabular-nums">{{ $c->contribution_date?->format('d M Y') }}</td><td class="px-3 py-2.5 font-semibold">{{ $c->founder?->employee?->user?->full_name ?? '-' }}</td><td class="px-3 py-2.5 text-[#466482] dark:text-[#d6e4f2]">{{ $c->account?->name ?? '-' }}</td><td class="px-4 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">Rp {{ number_format((float) $c->amount, 0, ',', '.') }}</td></tr>
                                     @endforeach
                                 </tbody>
                             </table>
@@ -272,10 +291,10 @@
                                             @php $isPaid = (float) $d->payments->sum('amount') + 0.001 >= (float) $d->net_salary; @endphp
                                             <tr>
                                                 <td class="px-5 py-2.5 font-semibold">{{ $d->employee?->user?->full_name ?? $d->employee?->employee_code }}</td>
-                                                <td class="px-3 py-2.5 text-right tabular-nums">Rp {{ number_format((float) $d->base_salary, 0, ',', '.') }}</td>
-                                                <td class="px-3 py-2.5 text-right tabular-nums">Rp {{ number_format((float) $d->bonus, 0, ',', '.') }}</td>
-                                                <td class="px-3 py-2.5 text-right tabular-nums">Rp {{ number_format((float) $d->deduction, 0, ',', '.') }}</td>
-                                                <td class="px-3 py-2.5 text-right font-semibold tabular-nums">Rp {{ number_format((float) $d->net_salary, 0, ',', '.') }}</td>
+                                                <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">Rp {{ number_format((float) $d->base_salary, 0, ',', '.') }}</td>
+                                                <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">Rp {{ number_format((float) $d->bonus, 0, ',', '.') }}</td>
+                                                <td class="px-3 py-2.5 text-right whitespace-nowrap tabular-nums">Rp {{ number_format((float) $d->deduction, 0, ',', '.') }}</td>
+                                                <td class="px-3 py-2.5 text-right font-semibold whitespace-nowrap tabular-nums">Rp {{ number_format((float) $d->net_salary, 0, ',', '.') }}</td>
                                                 <td class="px-5 py-2.5 text-right whitespace-nowrap">
                                                     @if ($isPaid)
                                                         <span class="font-semibold text-[#1f6b48] dark:text-[#c2f5d8]">Lunas</span>
@@ -308,7 +327,7 @@
                                 <thead class="border-b border-[#dfd295] text-[#466482] dark:border-[#4b79a6] dark:text-[#d6e4f2]"><tr><th class="px-4 py-2.5">Tanggal</th><th class="px-3 py-2.5">Karyawan</th><th class="px-3 py-2.5">Akun</th><th class="px-4 py-2.5 text-right">Nominal</th></tr></thead>
                                 <tbody class="divide-y divide-[#dfd295] dark:divide-[#4b79a6]">
                                     @foreach ($payrollPayments as $pp)
-                                        <tr><td class="px-4 py-3 tabular-nums">{{ $pp->paid_at?->format('d M Y') }}</td><td class="px-3 py-3 font-semibold">{{ $pp->detail?->employee?->user?->full_name ?? '-' }}</td><td class="px-3 py-3 text-[#466482] dark:text-[#d6e4f2]">{{ $pp->account?->name ?? '-' }}</td><td class="px-4 py-3 text-right font-semibold tabular-nums">Rp {{ number_format((float) $pp->amount, 0, ',', '.') }}</td></tr>
+                                        <tr><td class="px-4 py-3 whitespace-nowrap tabular-nums">{{ $pp->paid_at?->format('d M Y') }}</td><td class="px-3 py-3 font-semibold">{{ $pp->detail?->employee?->user?->full_name ?? '-' }}</td><td class="px-3 py-3 text-[#466482] dark:text-[#d6e4f2]">{{ $pp->account?->name ?? '-' }}</td><td class="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums">Rp {{ number_format((float) $pp->amount, 0, ',', '.') }}</td></tr>
                                     @endforeach
                                 </tbody>
                             </table>
@@ -329,7 +348,7 @@
                     <div><label for="em-pass" class="{{ $labelCls }}">Kata Sandi Awal</label><input id="em-pass" name="password" type="password" minlength="8" required class="{{ $inputCls }}"></div>
                 </div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div><label for="em-role" class="{{ $labelCls }}">Role</label><select id="em-role" name="role_id" class="{{ $inputCls }}">@foreach ($roles as $r)<option value="{{ $r->id }}">{{ $r->name }}</option>@endforeach</select></div>
+                    <div><label for="em-role" class="{{ $labelCls }}">Role</label><select id="em-role" name="role_id" class="{{ $inputCls }}">@foreach ($roles as $r)<option value="{{ $r->id }}">{{ \App\Support\UiLabel::text($r->name) }}</option>@endforeach</select></div>
                     <div><label for="em-pos" class="{{ $labelCls }}">Jabatan</label><select id="em-pos" name="position_id" class="{{ $inputCls }}"><option value="">-</option>@foreach ($positions as $pos)<option value="{{ $pos->id }}">{{ $pos->title }}</option>@endforeach</select></div>
                 </div>
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

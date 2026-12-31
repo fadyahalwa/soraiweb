@@ -80,6 +80,9 @@ class UiLabel
         'disposed' => 'Dihapusbukukan',
 
         // Team & Payroll
+        'super_admin' => 'Super Admin',
+        'admin' => 'Admin',
+        'staff' => 'Staf',
         'founder' => 'Founder',
         'full_time' => 'Penuh Waktu',
         'part_time' => 'Paruh Waktu',

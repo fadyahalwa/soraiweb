@@ -48,10 +48,10 @@
 
         {{-- Right Lemon Chiffon Form Panel --}}
         <div class="flex flex-col items-center justify-center px-5 py-10 sm:px-8 lg:col-span-7">
-            <div class="w-full max-w-sm">
+            <div class="w-full min-w-0 max-w-sm">
                 <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5 lg:hidden">
-                        <x-brand-mark class="h-6 w-11 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
+                    <div class="flex flex-wrap items-center gap-2.5 lg:hidden">
+                        <x-brand-mark class="h-[24px] w-[44px] shrink-0 text-[#336699] dark:text-[#fff6ca]" />
                         <span class="font-heading text-sm font-semibold tracking-[0.06em] uppercase">{{ $brandLabel ?? 'SORAIWEB' }}</span>
                     </div>
                     <span class="hidden text-xs font-medium tracking-[0.06em] text-[#466482] uppercase lg:block dark:text-[#d6e4f2]">Portal Internal</span>
@@ -67,7 +67,7 @@
                 </div>
 
                 <main class="sorai-glass-panel break-words rounded-[12px] border border-[#dfd295] bg-[#f5e9b2] p-5 sm:p-7 dark:border-[#4b79a6] dark:bg-[#2a5682]">
-                    <h1 class="font-heading text-2xl font-medium tracking-[-0.02em] text-[#336699] dark:text-[#fff6ca]">Masuk ke Workspace</h1>
+                    <h1 class="font-heading break-words text-xl font-medium tracking-[-0.02em] text-[#336699] sm:text-2xl dark:text-[#fff6ca]">Masuk ke Workspace</h1>
                     <p class="mt-2 text-sm leading-relaxed text-[#466482] dark:text-[#d6e4f2]">
                         Masukkan email dan kata sandi akun internal Anda untuk melanjutkan.
                     </p>
