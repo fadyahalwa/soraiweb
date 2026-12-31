@@ -65,12 +65,14 @@
     "easeDrawer": "cubic-bezier(0.32, 0.72, 0, 1)"
   },
   "logo": {
-    "markId": "architectural-geometry-06",
-    "grid": "32x32",
-    "strokeUnits": 4,
+    "markId": "soraiweb-sky-arch-crescent",
+    "grid": "64x32",
     "clearSpace": "1x",
     "favicon": "/favicon.svg",
     "assets": {
+      "officialPng": "/brand-assets/soraiweb-logo-official.png",
+      "officialJpg": "/brand-assets/soraiweb-logo-official.jpg",
+      "trimmedPng": "/brand-assets/soraiweb-logo-trimmed.png",
       "markObsidian": "/brand-assets/soraiweb-mark-obsidian.svg",
       "markIvory": "/brand-assets/soraiweb-mark-ivory.svg",
       "markBronze": "/brand-assets/soraiweb-mark-bronze.svg",

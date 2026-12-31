@@ -58,8 +58,8 @@
             @if ($activeTab === 'identity')
                 <div class="max-w-3xl rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] p-6 dark:border-[#4b79a6] dark:bg-[#2a5682]">
                     <div class="flex items-center gap-4 border-b border-[#dfd295] pb-5 dark:border-[#4b79a6]">
-                        <div class="grid h-12 w-12 shrink-0 place-items-center rounded-[4px] border border-[#617c96] bg-[#fff6ca] dark:border-[#9ec2e6] dark:bg-[#336699]">
-                            <x-brand-mark class="h-8 w-8 text-[#336699] dark:text-[#fff6ca]" />
+                        <div class="grid h-12 w-16 shrink-0 place-items-center rounded-[4px] border border-[#617c96] bg-[#fff6ca] dark:border-[#9ec2e6] dark:bg-[#336699]">
+                            <x-brand-mark class="h-6 w-12 text-[#336699] dark:text-[#fff6ca]" />
                         </div>
                         <div>
                             <h2 class="font-heading text-xl font-medium text-[#336699] dark:text-[#fff6ca]">{{ $brandName }}</h2>
@@ -92,55 +92,56 @@
             @elseif ($activeTab === 'logo')
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                     <div class="flex flex-col overflow-hidden rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] dark:border-[#4b79a6] dark:bg-[#2a5682]">
-                        <div class="flex h-40 items-center justify-center border-b border-[#dfd295] bg-[#fff6ca] dark:border-[#4b79a6]">
-                            <div class="flex items-center gap-3">
-                                <x-brand-mark class="h-8 w-8 text-[#336699]" />
-                                <span class="font-heading text-xl font-semibold tracking-[0.06em] text-[#336699]">{{ $brandName }}</span>
-                            </div>
+                        <div class="flex h-44 items-center justify-center border-b border-[#dfd295] bg-[#fffdf5] p-5 dark:border-[#4b79a6]">
+                            <img src="{{ asset('brand-assets/soraiweb-logo-trimmed.png') }}" alt="Logo Resmi {{ $brandName }}" class="max-h-28 w-auto object-contain">
                         </div>
                         <div class="flex flex-1 flex-col justify-between gap-3 p-4 text-xs">
                             <div>
-                                <p class="font-semibold text-[#336699] dark:text-[#fff6ca]">Lockup Utama (Lemon Chiffon)</p>
-                                <p class="mt-0.5 text-[#466482] dark:text-[#d6e4f2]">Untuk permukaan terang #FFF6CA dan #F5E9B2.</p>
+                                <p class="font-semibold text-[#336699] dark:text-[#fff6ca]">Logo Resmi (PNG Transparan)</p>
+                                <p class="mt-0.5 text-[#466482] dark:text-[#d6e4f2]">File master Sky Arch, Horizon & Crescent Moon dengan wordmark soraiweb.</p>
                             </div>
-                            <a href="{{ asset('brand-assets/soraiweb-lockup-light.svg') }}" download="soraiweb-lockup-light.svg" class="inline-flex min-h-[36px] w-fit items-center rounded-[4px] border border-[#617c96] px-3 text-xs font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">Unduh SVG</a>
+                            <div class="flex flex-wrap gap-2">
+                                <a href="{{ asset('brand-assets/soraiweb-logo-official.png') }}" download="soraiweb-logo-official.png" class="inline-flex min-h-[36px] items-center rounded-[4px] border border-[#617c96] px-2.5 text-[11px] font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">PNG Resmi</a>
+                                <a href="{{ asset('brand-assets/soraiweb-logo-official.jpg') }}" download="soraiweb-logo-official.jpg" class="inline-flex min-h-[36px] items-center rounded-[4px] border border-[#617c96] px-2.5 text-[11px] font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">JPG Resmi</a>
+                                <a href="{{ asset('brand-assets/soraiweb-lockup-light.svg') }}" download="soraiweb-lockup-light.svg" class="inline-flex min-h-[36px] items-center rounded-[4px] border border-[#617c96] px-2.5 text-[11px] font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">Lockup Light SVG</a>
+                            </div>
                         </div>
                     </div>
 
                     <div class="flex flex-col overflow-hidden rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] dark:border-[#4b79a6] dark:bg-[#2a5682]">
-                        <div class="flex h-40 items-center justify-center border-b border-[#dfd295] bg-[#336699] dark:border-[#4b79a6]">
-                            <div class="flex items-center gap-3">
-                                <x-brand-mark class="h-8 w-8 text-[#fff6ca]" />
-                                <span class="font-heading text-xl font-semibold tracking-[0.06em] text-[#fff6ca]">{{ $brandName }}</span>
+                        <div class="flex h-44 items-center justify-center border-b border-[#dfd295] bg-[#336699] p-5 dark:border-[#4b79a6]">
+                            <div class="flex flex-col items-center gap-1.5">
+                                <x-brand-mark class="h-10 w-20 text-[#fff6ca]" crescent-class="fill-[#f6e3a9]" />
+                                <span class="font-heading text-2xl leading-none font-semibold tracking-[-0.02em] text-[#fff6ca] lowercase">{{ strtolower($brandName) }}</span>
                             </div>
                         </div>
                         <div class="flex flex-1 flex-col justify-between gap-3 p-4 text-xs">
                             <div>
                                 <p class="font-semibold text-[#336699] dark:text-[#fff6ca]">Variasi Invers (Baltic Blue)</p>
-                                <p class="mt-0.5 text-[#466482] dark:text-[#d6e4f2]">Untuk permukaan gelap #336699.</p>
+                                <p class="mt-0.5 text-[#466482] dark:text-[#d6e4f2]">Stacked lockup vektor untuk permukaan gelap #336699.</p>
                             </div>
                             <a href="{{ asset('brand-assets/soraiweb-lockup-dark.svg') }}" download="soraiweb-lockup-dark.svg" class="inline-flex min-h-[36px] w-fit items-center rounded-[4px] border border-[#617c96] px-3 text-xs font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">Unduh SVG</a>
                         </div>
                     </div>
 
                     <div class="flex flex-col overflow-hidden rounded-[4px] border border-[#dfd295] bg-[#f5e9b2] dark:border-[#4b79a6] dark:bg-[#2a5682]">
-                        <div class="flex h-40 items-end justify-center gap-6 border-b border-[#dfd295] bg-[#fff6ca] pb-8 dark:border-[#4b79a6] dark:bg-[#244b73]">
+                        <div class="flex h-44 items-end justify-center gap-5 border-b border-[#dfd295] bg-[#fff6ca] pb-9 dark:border-[#4b79a6] dark:bg-[#244b73]">
                             <div class="flex flex-col items-center gap-1.5">
-                                <x-brand-mark class="h-12 w-12 text-[#336699] dark:text-[#fff6ca]" />
-                                <span class="text-[10px] font-medium text-[#466482] tabular-nums dark:text-[#d6e4f2]">48px</span>
+                                <x-brand-mark class="h-8 w-16 text-[#336699] dark:text-[#fff6ca]" />
+                                <span class="text-[10px] font-medium text-[#466482] tabular-nums dark:text-[#d6e4f2]">64px</span>
                             </div>
                             <div class="flex flex-col items-center gap-1.5">
-                                <x-brand-mark class="h-6 w-6 text-[#336699] dark:text-[#fff6ca]" />
+                                <x-brand-mark class="h-5 w-10 text-[#336699] dark:text-[#fff6ca]" />
+                                <span class="text-[10px] font-medium text-[#466482] tabular-nums dark:text-[#d6e4f2]">40px</span>
+                            </div>
+                            <div class="flex flex-col items-center gap-1.5">
+                                <x-brand-mark class="h-3 w-6 text-[#336699] dark:text-[#fff6ca]" />
                                 <span class="text-[10px] font-medium text-[#466482] tabular-nums dark:text-[#d6e4f2]">24px</span>
-                            </div>
-                            <div class="flex flex-col items-center gap-1.5">
-                                <x-brand-mark class="h-4 w-4 text-[#336699] dark:text-[#fff6ca]" />
-                                <span class="text-[10px] font-medium text-[#466482] tabular-nums dark:text-[#d6e4f2]">16px</span>
                             </div>
                         </div>
                         <div class="flex flex-1 flex-col justify-between gap-3 p-4 text-xs">
                             <div>
-                                <p class="font-semibold text-[#336699] dark:text-[#fff6ca]">Mark Tunggal (Architectural Geometry #06)</p>
+                                <p class="font-semibold text-[#336699] dark:text-[#fff6ca]">Mark Tunggal (Sky Arch & Crescent)</p>
                                 <p class="mt-0.5 text-[#466482] dark:text-[#d6e4f2]">Uji skala optik untuk favicon, avatar, dan cap dokumen.</p>
                             </div>
                             <div class="flex flex-wrap gap-2">
@@ -157,31 +158,31 @@
                     <div class="md:col-span-7">
                         <h3 class="font-heading text-sm font-semibold text-[#336699] dark:text-[#fff6ca]">Konstruksi Grid, Clear Space & Pola Turunan</h3>
                         <p class="mt-1.5 leading-relaxed text-[#466482] dark:text-[#d6e4f2]">
-                            Mark Architectural Geometry #06 dibangun dari dua balok siku simetris 180 derajat pada grid 32x32 unit tanpa gradien, bayangan, atau garis tipis.
+                            Simbol resmi Sky Arch, Horizon & Crescent Moon dibangun pada grid 64x32 unit (rasio 2:1) dengan lengkung langit meruncing, garis cakrawala lentikular, dan bulan sabit aksen.
                         </p>
                         <dl class="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
                             <div class="rounded-[2px] border border-[#dfd295] bg-[#fff6ca] p-2.5 dark:border-[#4b79a6] dark:bg-[#336699]">
                                 <dt class="text-[10px] font-semibold tracking-[0.04em] text-[#466482] uppercase dark:text-[#d6e4f2]">Grid Master</dt>
-                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">32 x 32 unit</dd>
+                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">64 x 32 unit</dd>
                             </div>
                             <div class="rounded-[2px] border border-[#dfd295] bg-[#fff6ca] p-2.5 dark:border-[#4b79a6] dark:bg-[#336699]">
-                                <dt class="text-[10px] font-semibold tracking-[0.04em] text-[#466482] uppercase dark:text-[#d6e4f2]">Tebal Balok</dt>
-                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">4 unit</dd>
+                                <dt class="text-[10px] font-semibold tracking-[0.04em] text-[#466482] uppercase dark:text-[#d6e4f2]">Sky Arch</dt>
+                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">Meruncing</dd>
                             </div>
                             <div class="rounded-[2px] border border-[#dfd295] bg-[#fff6ca] p-2.5 dark:border-[#4b79a6] dark:bg-[#336699]">
-                                <dt class="text-[10px] font-semibold tracking-[0.04em] text-[#466482] uppercase dark:text-[#d6e4f2]">Koridor / Atrium</dt>
-                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">4u / 8u</dd>
+                                <dt class="text-[10px] font-semibold tracking-[0.04em] text-[#466482] uppercase dark:text-[#d6e4f2]">Horizon</dt>
+                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">Lentikular</dd>
                             </div>
                             <div class="rounded-[2px] border border-[#dfd295] bg-[#fff6ca] p-2.5 dark:border-[#4b79a6] dark:bg-[#336699]">
                                 <dt class="text-[10px] font-semibold tracking-[0.04em] text-[#466482] uppercase dark:text-[#d6e4f2]">Clear Space</dt>
-                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">1x (4 unit)</dd>
+                                <dd class="mt-0.5 font-semibold text-[#336699] tabular-nums dark:text-[#fff6ca]">1x tinggi sabit</dd>
                             </div>
                         </dl>
                     </div>
                     <div class="flex flex-col justify-between gap-3 md:col-span-5">
-                        <div class="h-24 w-full rounded-[2px] border border-[#dfd295] bg-[#fff6ca] dark:border-[#4b79a6] dark:bg-[#336699]" style="background-image: url('{{ asset('brand-assets/soraiweb-pattern-grid.svg') }}'); background-size: 64px 64px;" aria-label="Pratinjau pola Architectural Grid turunan logo"></div>
+                        <div class="h-24 w-full rounded-[2px] border border-[#dfd295] bg-[#fff6ca] dark:border-[#4b79a6]" style="background-image: url('{{ asset('brand-assets/soraiweb-pattern-grid.svg') }}'); background-size: 96px 64px;" aria-label="Pratinjau pola Sky Arch dan Horizon turunan logo"></div>
                         <div class="flex flex-wrap items-center justify-between gap-2">
-                            <span class="text-[#466482] dark:text-[#d6e4f2]">Pola berulang Architectural Grid (opasitas rendah).</span>
+                            <span class="text-[#466482] dark:text-[#d6e4f2]">Pola berulang Sky Arch & Horizon (opasitas rendah).</span>
                             <a href="{{ asset('brand-assets/soraiweb-pattern-grid.svg') }}" download="soraiweb-pattern-grid.svg" class="inline-flex min-h-[36px] items-center rounded-[4px] border border-[#617c96] px-3 text-xs font-semibold text-[#336699] hover:bg-[#336699] hover:text-[#fff6ca] dark:border-[#9ec2e6] dark:text-[#fff6ca] dark:hover:bg-[#fff6ca] dark:hover:text-[#336699]">Unduh Pola SVG</a>
                         </div>
                     </div>

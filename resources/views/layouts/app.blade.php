@@ -209,7 +209,7 @@
             {{-- Architectural Wordmark --}}
             <div class="flex items-center justify-between px-1.5">
                 <a href="{{ route('dashboard') }}" class="flex items-center gap-2.5 rounded-[2px]">
-                    <x-brand-mark class="h-7 w-7 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
+                    <x-brand-mark class="h-6 w-11 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
                     <span class="min-w-0 leading-tight">
                         <span class="font-heading block truncate text-sm font-semibold tracking-[0.06em] text-[#336699] uppercase dark:text-[#fff6ca]">{{ $brandLabel }}</span>
                         <span class="block truncate text-[11px] text-[#466482] dark:text-[#d6e4f2]">{{ $legalLabel }}</span>

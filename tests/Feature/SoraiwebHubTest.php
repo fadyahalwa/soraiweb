@@ -820,7 +820,17 @@ class SoraiwebHubTest extends TestCase
             public_path('brand-assets/soraiweb-pattern-grid.svg'),
         ];
 
-        $masterPath = 'M2 2H30V6H6V14H14V18H2Z';
+        $masterPath = 'M10.6 26.8A21.4 23.2 0 0 1 53.4 26.8A21.4 19.6 0 0 0 10.6 26.8Z';
+
+        $officialAssets = [
+            public_path('brand-assets/soraiweb-logo-official.png'),
+            public_path('brand-assets/soraiweb-logo-official.jpg'),
+            public_path('brand-assets/soraiweb-logo-trimmed.png'),
+        ];
+        foreach ($officialAssets as $asset) {
+            $this->assertFileExists($asset, "Missing official logo asset: {$asset}");
+            $this->assertGreaterThan(0, filesize($asset));
+        }
 
         foreach ($svgFiles as $file) {
             $this->assertFileExists($file, "Missing SVG asset: {$file}");

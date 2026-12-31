@@ -24,7 +24,7 @@
             <header class="flex flex-wrap items-start justify-between gap-6 border-b border-[#dfd295] pb-6">
                 <div>
                     <div class="flex items-center gap-2.5">
-                        <x-brand-mark class="h-7 w-7 shrink-0 text-[#336699]" />
+                        <x-brand-mark class="h-6 w-11 shrink-0 text-[#336699]" crescent-class="fill-[#d4a73b]" />
                         <span class="font-heading text-lg font-semibold tracking-[0.06em] uppercase">{{ $profile?->brand_name ?: 'SORAIWEB' }}</span>
                     </div>
                     <p class="mt-2 text-xs text-[#466482]">{{ $profile?->legal_name ?: '' }}</p>

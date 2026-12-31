@@ -23,7 +23,7 @@
         {{-- Left Baltic Blue Editorial Panel --}}
         <section class="hidden flex-col justify-between border-r border-[#4b79a6] bg-[#336699] p-12 text-[#fff6ca] lg:col-span-5 lg:flex" aria-label="Tentang {{ $brandLabel ?? 'SORAIWEB' }}">
             <div class="flex items-center gap-3">
-                <x-brand-mark class="h-8 w-8 shrink-0 text-[#fff6ca]" />
+                <x-brand-mark class="h-7 w-13 shrink-0 text-[#fff6ca]" crescent-class="fill-[#f6e3a9]" />
                 <span class="font-heading text-sm font-semibold tracking-[0.06em] uppercase">{{ $brandLabel ?? 'SORAIWEB' }}</span>
             </div>
 
@@ -51,7 +51,7 @@
             <div class="w-full max-w-sm">
                 <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
                     <div class="flex items-center gap-2.5 lg:hidden">
-                        <x-brand-mark class="h-7 w-7 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
+                        <x-brand-mark class="h-6 w-11 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
                         <span class="font-heading text-sm font-semibold tracking-[0.06em] uppercase">{{ $brandLabel ?? 'SORAIWEB' }}</span>
                     </div>
                     <span class="hidden text-xs font-medium tracking-[0.06em] text-[#466482] uppercase lg:block dark:text-[#d6e4f2]">Portal Internal</span>

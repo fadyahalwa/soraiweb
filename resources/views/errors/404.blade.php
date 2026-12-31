@@ -21,7 +21,7 @@
 <body class="flex min-h-screen items-center justify-center bg-[#fff6ca] px-6 py-12 text-[#336699] dark:bg-[#336699] dark:text-[#fff6ca]">
     <main class="sorai-glass-panel w-full max-w-lg rounded-[12px] border border-[#dfd295] bg-[#f5e9b2] p-8 dark:border-[#4b79a6] dark:bg-[#2a5682]">
         <div class="flex items-center gap-2">
-            <x-brand-mark class="h-5 w-5 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
+            <x-brand-mark class="h-4 w-8 shrink-0 text-[#336699] dark:text-[#fff6ca]" />
             <p class="text-[11px] font-semibold tracking-[0.06em] text-[#204b75] uppercase dark:text-[#ffe885]">SORAIWEB Internal</p>
         </div>
         <h1 class="font-heading mt-2 text-5xl font-medium tracking-[-0.03em] tabular-nums">404</h1>

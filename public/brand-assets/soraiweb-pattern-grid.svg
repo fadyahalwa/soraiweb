@@ -1,14 +1,14 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <g fill="none" stroke="#336699" stroke-opacity="0.12" stroke-width="0.75">
-    <path d="M0 32H64M32 0V64"/>
-    <rect x="0.375" y="0.375" width="63.25" height="63.25"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 64" width="96" height="64" fill="none">
+  <g fill="#336699" fill-opacity="0.10" transform="translate(16 2) scale(1)">
+    <path d="M10.6 26.8A21.4 23.2 0 0 1 53.4 26.8A21.4 19.6 0 0 0 10.6 26.8Z"/>
+    <path d="M2 27.6Q32 25.8 62 27.6Q32 29.4 2 27.6Z"/>
   </g>
-  <g fill="#336699" fill-opacity="0.12">
-    <path d="M2 2H30V6H6V14H14V18H2Z"/>
-    <path d="M30 30H2V26H26V18H18V14H30Z"/>
+  <g fill="#336699" fill-opacity="0.10" transform="translate(-32 34) scale(1)">
+    <path d="M10.6 26.8A21.4 23.2 0 0 1 53.4 26.8A21.4 19.6 0 0 0 10.6 26.8Z"/>
+    <path d="M2 27.6Q32 25.8 62 27.6Q32 29.4 2 27.6Z"/>
   </g>
-  <g fill="#336699" fill-opacity="0.12" transform="translate(32 32)">
-    <path d="M2 2H30V6H6V14H14V18H2Z"/>
-    <path d="M30 30H2V26H26V18H18V14H30Z"/>
+  <g fill="#336699" fill-opacity="0.10" transform="translate(64 34) scale(1)">
+    <path d="M10.6 26.8A21.4 23.2 0 0 1 53.4 26.8A21.4 19.6 0 0 0 10.6 26.8Z"/>
+    <path d="M2 27.6Q32 25.8 62 27.6Q32 29.4 2 27.6Z"/>
   </g>
 </svg>

@@ -85,21 +85,25 @@ All semantic pairs are mathematically verified against WCAG 2.2 AA (`4.5:1` norm
 
 ## 3. Logo Usage
 
-- **Approved Mark:** **Architectural Geometry #06** (dua balok siku saling mengunci simetris 180 derajat pada grid `32x32` unit, tebal balok `4u`, koridor ruang negatif tengah `4u`, atrium `8u`, flat 1 warna tanpa gradien/bayangan/hairline).
-- **Master Paths (`viewBox="0 0 32 32"`):**
-  - Balok kiri-atas: `M2 2H30V6H6V14H14V18H2Z`
-  - Balok kanan-bawah: `M30 30H2V26H26V18H18V14H30Z`
-- **Clear Space:** Minimum `1x` lebar balok (`4` unit pada grid `32x32`) di keempat sisi mark atau lockup.
-- **Primary Lockup:** Mark `Architectural Geometry #06` (`<x-brand-mark />`) berdampingan dengan wordmark `SORAIWEB` (`company_profile.brand_name`).
-- **Adaptive Favicon:** `public/favicon.svg` (`64x64`, `rx="8"`, adaptif light/dark Baltic Blue `#336699` & Lemon Chiffon `#FFF6CA` via `prefers-color-scheme`).
+- **Official Mark:** **Sky Arch, Horizon & Crescent Moon** (lengkung langit meruncing, garis cakrawala lentikular, bulan sabit kuning lembut, dan wordmark `soraiweb` lowercase).
+- **Master Vector (`viewBox="0 0 64 32"`, rasio 2:1):**
+  - Sky Arch: `M10.6 26.8A21.4 23.2 0 0 1 53.4 26.8A21.4 19.6 0 0 0 10.6 26.8Z`
+  - Horizon: `M2 27.6Q32 25.8 62 27.6Q32 29.4 2 27.6Z`
+  - Crescent Moon: `M30.63 16.99A5 5 0 1 0 36.54 22.65A4.1 4.1 0 0 1 30.63 16.99Z`
+- **Clear Space:** Minimum `1x` tinggi bulan sabit di keempat sisi mark atau lockup.
+- **Crescent Contrast Rule:** Gunakan `#d4a73b` (warm gold) pada permukaan terang Lemon Chiffon/putih dan `#f6e3a9` (warna sabit asli) pada permukaan gelap Baltic Blue.
+- **Adaptive Favicon:** `public/favicon.svg` (`64x64`, `rx="10"`, adaptif light/dark via `prefers-color-scheme`).
 - **Asset Package (`public/brand-assets/`):**
-  - `public/brand-assets/soraiweb-mark-obsidian.svg` (Baltic Blue `#336699`, transparan)
-  - `public/brand-assets/soraiweb-mark-ivory.svg` (Lemon Chiffon `#FFF6CA`, transparan)
-  - `public/brand-assets/soraiweb-mark-bronze.svg` (Warm Lemon `#FFE885`, khusus permukaan Baltic Blue)
-  - `public/brand-assets/soraiweb-lockup-light.svg` (Baltic Blue `#336699`, untuk latar terang Lemon Chiffon)
-  - `public/brand-assets/soraiweb-lockup-dark.svg` (Lemon Chiffon `#FFF6CA`, untuk latar gelap Baltic Blue)
-  - `public/brand-assets/soraiweb-pattern-grid.svg` (pola *Architectural Grid* Baltic Blue opasitas 0.12)
-- **Restrictions:** Jangan mengubah proporsi, merotasi sebagian path, menambahkan gradien/bayangan, atau memakai varian `Warm Lemon` sebagai teks/mark pada latar terang.
+  - `public/brand-assets/soraiweb-logo-official.png` (PNG transparan asli 1024x1024)
+  - `public/brand-assets/soraiweb-logo-official.jpg` (JPG asli latar krem lembut)
+  - `public/brand-assets/soraiweb-logo-trimmed.png` (PNG transparan ter-crop rapi 656x395 untuk tampilan web)
+  - `public/brand-assets/soraiweb-mark-obsidian.svg` (Baltic Blue `#244d71` + Crescent `#d4a73b`)
+  - `public/brand-assets/soraiweb-mark-ivory.svg` (Lemon Chiffon `#fff6ca` + Crescent `#f6e3a9`)
+  - `public/brand-assets/soraiweb-mark-bronze.svg` (Warm Lemon `#f6e3a9` + Crescent `#fff6ca`)
+  - `public/brand-assets/soraiweb-lockup-light.svg` (stacked lockup untuk latar terang)
+  - `public/brand-assets/soraiweb-lockup-dark.svg` (stacked lockup untuk latar gelap Baltic Blue)
+  - `public/brand-assets/soraiweb-pattern-grid.svg` (pola *Sky Arch & Horizon* opasitas 0.10)
+- **Restrictions:** Jangan mengubah proporsi 2:1, memisahkan atau menghilangkan bulan sabit pada logo utama, menambahkan bayangan/gradien, atau memakai varian `Warm Lemon` pada latar terang.
 
 ---
 
