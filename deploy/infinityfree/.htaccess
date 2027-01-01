@@ -1,0 +1,22 @@
+Options -Indexes -MultiViews
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Blokir akses langsung ke dotfiles (.env, .git, dll.)
+    RewriteRule (^|/)\. - [F,L]
+
+    # Blokir akses langsung ke direktori internal Laravel dan artefak deploy
+    RewriteRule ^(app|bootstrap|config|database|deploy|docker|docs|legacy|resources|routes|storage|tests|vendor)(/.*)?$ - [F,L]
+
+    # Blokir file konfigurasi, skema SQL, dan dokumentasi di root
+    RewriteRule ^(artisan|composer\.(json|lock)|package(-lock)?\.json|phpunit\.xml|vite\.config\.js|Dockerfile|render\.yaml|.*\.sql|.*\.md|.*\.log)$ - [F,L]
+
+    # Teruskan request ke folder public/ secara transparan
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
+
+<FilesMatch "^(\.env|composer\.(json|lock)|package(-lock)?\.json|artisan)$">
+    Require all denied
+</FilesMatch>
