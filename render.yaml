@@ -3,6 +3,7 @@ services:
     name: soraiweb-internal
     runtime: docker
     plan: free
+    region: singapore
     healthCheckPath: /up
     envVars:
       - key: APP_NAME

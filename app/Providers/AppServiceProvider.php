@@ -9,6 +9,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -32,7 +33,9 @@ class AppServiceProvider extends ServiceProvider
 
         View::composer('auth.login', function ($view): void {
             try {
-                $profile = CompanyProfile::first(['brand_name', 'email']);
+                $profile = Cache::remember('sorai.company_profile', 300, function () {
+                    return CompanyProfile::first(['id', 'brand_name', 'legal_name', 'email']);
+                });
                 $brandLabel = $profile?->brand_name ?: 'SORAIWEB';
                 $brandEmail = $profile?->email ?: 'email@soraiweb.com';
             } catch (Throwable $e) {
@@ -48,9 +51,13 @@ class AppServiceProvider extends ServiceProvider
                 $authUser = Auth::user();
                 $authId = $authUser?->id;
                 $accounts = $authUser?->hasFinanceAccess()
-                    ? FinancialAccount::where('is_active', true)->orderBy('id')->get(['id', 'name', 'account_type'])
+                    ? Cache::remember('sorai.active_financial_accounts', 300, function () {
+                        return FinancialAccount::where('is_active', true)->orderBy('id')->get(['id', 'name', 'account_type']);
+                    })
                     : collect();
-                $companyProfile = CompanyProfile::first(['id', 'brand_name', 'legal_name']);
+                $companyProfile = Cache::remember('sorai.company_profile', 300, function () {
+                    return CompanyProfile::first(['id', 'brand_name', 'legal_name', 'email']);
+                });
                 if ($authId) {
                     $notifications = Notification::where('user_id', $authId)->orderByDesc('created_at')->limit(8)->get();
                     $unreadCount = Notification::where('user_id', $authId)->whereNull('read_at')->count();

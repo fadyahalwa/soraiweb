@@ -23,7 +23,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
   && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
   && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring intl bcmath zip gd opcache \
   && rm -rf /var/lib/apt/lists/* \
-  && a2enmod rewrite headers
+  && a2enmod rewrite headers deflate
 
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \

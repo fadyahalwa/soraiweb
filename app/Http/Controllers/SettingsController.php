@@ -9,6 +9,7 @@ use App\Models\User;
 use App\Services\ActivityLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\View\View;
 
@@ -27,12 +28,18 @@ class SettingsController extends Controller
 
         return view('settings.index', [
             'activeTab' => $tab,
-            'profile' => CompanyProfile::first(),
+            'profile' => $tab === 'company' ? CompanyProfile::first() : null,
             'user' => $request->user()->load('role'),
-            'users' => $canManageCompany ? User::with('role')->orderBy('id')->get() : collect(),
-            'roles' => $canManageRbac ? Role::with('permissions')->orderBy('id')->get() : collect(),
-            'permissions' => $canManageRbac ? Permission::orderBy('code')->get() : collect(),
-            'recentNotifications' => $request->user()->notifications()->orderByDesc('created_at')->limit(20)->get(),
+            'users' => ($tab === 'users' && $canManageCompany) ? User::with('role')->orderBy('id')->get() : collect(),
+            'roles' => match (true) {
+                $tab === 'roles' && $canManageRbac => Role::with('permissions')->orderBy('id')->get(),
+                $tab === 'users' && $canManageRbac => Role::orderBy('id')->get(),
+                default => collect(),
+            },
+            'permissions' => ($tab === 'roles' && $canManageRbac) ? Permission::orderBy('code')->get() : collect(),
+            'recentNotifications' => $tab === 'notifications'
+                ? $request->user()->notifications()->orderByDesc('created_at')->limit(20)->get()
+                : collect(),
             'canManageCompany' => $canManageCompany,
             'canManageRbac' => $canManageRbac,
         ]);
@@ -65,6 +72,7 @@ class SettingsController extends Controller
         } else {
             $profile = CompanyProfile::create($validated);
         }
+        Cache::forget('sorai.company_profile');
 
         ActivityLogger::log($request->user()->id, 'update_company_profile', 'company_profile', $profile->id, 'Memperbarui profil perusahaan.');
 
